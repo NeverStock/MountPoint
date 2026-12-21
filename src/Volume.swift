@@ -475,6 +475,17 @@ struct Disk: Identifiable, Equatable, Codable {
         let target = base.appendingPathComponent(".session-"+UUID().uuidString,isDirectory:true)
         guard mkdir(target.path,0o700)==0 else { throw Failure(.directory) }
         defer { _ = rmdir(target.path) }
+        // Register before unmount to close the unlock/remount race. Keep the
+        // guard through the final NTFS flush and physical eject, including
+        // startup failures. An intentional read-only fallback needs it lifted.
+        guard let protection = NativeMountGuard(id:id, token:token) else {
+            throw Failure(.busy)
+        }
+        defer { protection.end() }
+        func restoreReading() -> Bool {
+            protection.end()
+            return restore()
+        }
         guard matches(), (try? run("/usr/sbin/diskutil",["unmount",id])) != nil else {
             throw Failure(.busy)
         }
@@ -491,7 +502,7 @@ struct Disk: Identifiable, Equatable, Codable {
         job.standardOutput=ready
         job.standardError=FileHandle.nullDevice
         guard matches() else {throw Failure(.lost)}
-        do { try job.run() } catch { _=restore(); throw error }
+        do { try job.run() } catch { _=restoreReading(); throw error }
         let mounted=String(decoding:ready.fileHandleForReading.readData(ofLength:6),as:UTF8.self)=="READY\n"
         var connected=false, viewStatus:Int32=73
         var placeFailure:Failure?
@@ -563,7 +574,7 @@ struct Disk: Identifiable, Equatable, Codable {
         let status=job.terminationReason == .exit ? job.terminationStatus : 50
         let sameDevice=matches()
         if backendLost || !sameDevice {
-            if sameDevice { _=restore() }
+            if sameDevice { _=restoreReading() }
             throw Failure(.interrupted)
         }
         if !mounted || status != 0 || !connected || viewStatus != 0 {
@@ -573,11 +584,11 @@ struct Disk: Identifiable, Equatable, Codable {
             else if viewStatus==72 && usePlace {detail=Failure(.occupiedPath)}
             else if viewStatus==74 || connected {detail=Failure(.uncertain)}
             else {detail=Failure(.finderFailed)}
-            detail.suffix = restore() ? .restored : .checkUtility
+            detail.suffix = restoreReading() ? .restored : .checkUtility
             throw detail
         }
         if ejectCard() { return .ejected }
-        guard restore() else { throw Failure(.ejectUtility) }
+        guard restoreReading() else { throw Failure(.ejectUtility) }
         return .readOnly
     }
 }

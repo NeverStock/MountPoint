@@ -92,3 +92,38 @@ final class PartitionEvents {
     }
     deinit {DASessionSetDispatchQueue(hub,nil)}
 }
+
+// macOS may mount idle NTFS partitions again on unlock. Veto only the
+// NTFS partition backing this session, never the virtual Finder volume.
+final class NativeMountGuard {
+    private var session: DASession?
+    private let queue = DispatchQueue(label: "local.mountpoint.mountApproval")
+    private let key: UnsafeMutableRawPointer
+    private static let approve: DADiskMountApprovalCallback = { disk, context in
+        // The context encodes the registry ID, never a pointer to a live object.
+        guard let context else { return nil }
+        let media = DADiskCopyIOMedia(disk)
+        guard media != 0 else { return nil }
+        defer { IOObjectRelease(media) }
+        var current: UInt64 = 0
+        guard IORegistryEntryGetRegistryEntryID(media, &current) == KERN_SUCCESS,
+              current == UInt64(UInt(bitPattern: context)) else { return nil }
+        return Unmanaged.passRetained(DADissenterCreate(nil, DAReturn(kDAReturnBusy), nil))
+    }
+    init?(id: String, token: String) {
+        guard let value = UInt(token), let key = UnsafeMutableRawPointer(bitPattern: value),
+              let hub = DASessionCreate(nil) else { return nil }
+        self.session = hub
+        self.key = key
+        let match = [kDADiskDescriptionMediaBSDNameKey as String: id] as CFDictionary
+        DARegisterDiskMountApprovalCallback(hub, match, Self.approve, key)
+        DASessionSetDispatchQueue(hub, queue)
+    }
+    func end() {
+        guard let hub = session else { return }
+        DAUnregisterCallback(hub, unsafeBitCast(Self.approve, to: UnsafeMutableRawPointer.self), key)
+        DASessionSetDispatchQueue(hub, nil)
+        session = nil
+    }
+    deinit { end() }
+}
