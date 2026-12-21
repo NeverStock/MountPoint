@@ -1,6 +1,12 @@
 # Changes
 
-## 1.2.3 beta
+## 1.2.4
+
+- Prevent a second read-only copy of an active NTFS volume from appearing in Finder when the Mac unlocks.
+- Match the physical partition for the duration of the session. Release the guard before restoring read-only access.
+- Add an image test for repeated mount requests, device identifier reuse and clean ejection.
+
+## 1.2.3
 
 - Show MountPoint in the window title and show only the version number in the footer.
 - Localize the interface, setup, permission prompts and installer in 16 languages.

@@ -1,4 +1,4 @@
-# Build MountPoint 1.2.3
+# Build MountPoint 1.2.4
 
 Use an Apple silicon Mac with macOS 26 or later, Apple Command Line Tools or Xcode with the macOS 26 SDK or newer, Python 3.9+ with pip, and a clean source directory without spaces. Run as an ordinary signed-in user. Allow several gigabytes of scratch space. The package checks use the console account. The UI tests need a graphical login session.
 
@@ -12,8 +12,8 @@ This downloads [FUSE-T 1.2.9](https://github.com/macos-fuse-t/fuse-t/releases/ta
 
 ```text
 out/artifacts/
-  MountPoint-1.2.3-arm64-LOCAL.pkg
-  Remove-MountPoint-1.2.3-arm64-LOCAL.pkg
+  MountPoint-1.2.4-arm64-LOCAL.pkg
+  Remove-MountPoint-1.2.4-arm64-LOCAL.pkg
   SHA256SUMS
 ```
 

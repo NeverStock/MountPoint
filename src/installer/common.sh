@@ -45,5 +45,5 @@ if ! missing "$app"; then
     [ -d "$app" ] && [ ! -L "$app" ] && [ "$(stat -f %u "$app")" = 0 ] &&
         codesign --verify --deep --strict -R='identifier "local.mountpoint.mac"' "$app" || fail 'Unrecognized application.'
     build=$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")
-    [ "$build" -le 125 ] || fail 'A newer version is installed.'
+    [ "$build" -le 126 ] || fail 'A newer version is installed.'
 fi

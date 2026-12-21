@@ -1,6 +1,6 @@
 # Access and privacy
 
-MountPoint 1.2.3 is a test build. Keep backups, start with trusted media, and leave the connection policy on Manual for unknown devices. Enabling automatic writes applies to newly discovered eligible drives as well as previously seen ones. Use per-volume exceptions when possible.
+MountPoint 1.2.4 is a test build. Keep backups, start with trusted media, and leave the connection policy on Manual for unknown devices. Enabling automatic writes applies to newly discovered eligible drives as well as previously seen ones. Use per-volume exceptions when possible.
 
 The installer binds the privileged service to the active console account on the destination Mac. The root-owned record contains a UID and directory-service UUID. The service checks the console user, the requester and the signed identity of the appropriate client on access. It accepts supported physical external devices and removable SD cards. Internal system storage, disk images and network drives are excluded from privileged access. Image tests use a separate test build.
 
