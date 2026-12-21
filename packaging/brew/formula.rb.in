@@ -2,7 +2,7 @@
 class Mountpoint < Formula
   desc "Build the native MountPoint filesystem app and its macOS installers"
   homepage "https://github.com/@OWNER@/homebrew-mountpoint"
-  url "file://#{File.expand_path("../Source/@ARCHIVE@", __dir__)}"
+  url "@SOURCE_URL@"
   version "@VERSION@"
   sha256 "@SOURCE_SHA@"
   license "GPL-2.0-or-later"

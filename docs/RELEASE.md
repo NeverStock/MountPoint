@@ -1,8 +1,8 @@
 # MountPoint 1.2.3 release checklist
 
-**Current stage — developer source preview.** The local test packages are unsigned and must stay outside GitHub Releases. The source checkout contains no enrollment record, release credentials or PKG.
+The local packages have no Developer ID signature and must stay outside GitHub Releases. The source checkout contains no enrollment record, release credentials or PKG.
 
-For 1.2.3 the [Homebrew tap](HOMEBREW.md) distributes source only. Review its formula, verified resources, clean installation and removal before publication. The checklist for publishing Developer ID installers below is a separate release path.
+For 1.2.3 the [Homebrew formula](HOMEBREW.md) downloads the source ZIP from GitHub Releases. Review its formula, verified resources, clean installation and removal before publication. The checklist for publishing Developer ID installers below is a separate release path.
 
 ## Prepare a source release
 
@@ -16,7 +16,7 @@ python3 scripts/prepare-github.py ../review --owner YOUR_GITHUB_NAME
 
 This prepares two new local histories with a neutral project identity and no remotes. Omitting the owner produces a template for review. Inspect both repositories, their initial commits and the source archive before publishing. Future updates should use the existing repositories and preserve their history. Rerun the tap generator with the same owner for each new release.
 
-When ready to publish, use two empty GitHub repositories under the chosen account. Verify the build workflow on main, the tap installation and the commit targeted by the version tag. Mark the release as a pre-release. Attach the checked source archive and its checksum from the release directory. Keep binary installers and the Homebrew checkout out of release assets.
+When ready to publish, use two empty GitHub repositories under the chosen account. Verify the build workflow on main and the commit targeted by the version tag. Publish the checked source archive and its checksum from the release directory as a pre-release. Verify both public files and test the candidate formula before publishing the tap. Keep binary installers and the Homebrew checkout out of release assets.
 
 ## Verification completed locally
 

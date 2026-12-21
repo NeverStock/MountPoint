@@ -6,7 +6,7 @@
 
 Use NTFS, ext2/3/4, Btrfs, XFS and ZFS drives in Finder. Choose a default connection mode, override it per volume and eject from Finder. New installations start in manual mode.
 
-**MountPoint 1.2.3 for Apple silicon and macOS 26 or later.** This source preview builds locally without a paid Apple Developer account or macFUSE. Linux and ZFS writes are experimental. Start with a trusted drive and a backup.
+**MountPoint 1.2.3 for Apple silicon and macOS 26 or later.** MountPoint builds locally without a paid Apple Developer account or macFUSE. Linux and ZFS writes are experimental. Start with a trusted drive and a backup.
 
 <img src="docs/en-sidebar.png" alt="MountPoint showing a writable NTFS volume in Finder and a per-volume rule" width="548">
 
@@ -33,7 +33,7 @@ brew test NeverStock/mountpoint/mountpoint
 mountpoint-setup install
 ~~~
 
-Homebrew builds the packages locally. The last command opens macOS Installer. Approve installation while signed in to the intended account and continue at step 3 below. Keep the matching removal package. See the [Homebrew guide](docs/HOMEBREW.md) for trust, updates and removal.
+Homebrew downloads the source ZIP from GitHub Releases, verifies its SHA-256 against the formula and builds the packages locally. The last command opens macOS Installer. Approve installation while signed in to the intended account and continue at step 3 below. Keep the matching removal package. See the [Homebrew guide](docs/HOMEBREW.md) for trust, updates and removal.
 
 ## Build and set up
 

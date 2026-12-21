@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - name: Verify the published tap against this checkout
+      - name: Verify the published tap against its release and tag
         run: |
           set -euo pipefail
           test "$RUNNER_ENVIRONMENT" = github-hosted
@@ -31,10 +31,10 @@ jobs:
           brew tap "$owner/mountpoint"
           tap="$(brew --repository "$owner/mountpoint")"
           git -C "$tap" rev-parse HEAD
-          python3 scripts/make-tap.py "$RUNNER_TEMP/expected" --owner "$owner"
-          cmp "$RUNNER_TEMP/expected/Formula/mountpoint.rb" "$tap/Formula/mountpoint.rb"
-          (cd "$tap" && shasum -a 256 -c SHA256SUMS)
-          cmp "$RUNNER_TEMP/expected/SHA256SUMS" "$tap/SHA256SUMS"
+          version=$(plutil -extract CFBundleShortVersionString raw src/Info.plist)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git clone --depth 1 --branch "v$version" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/tag"
+          bash scripts/verify-tap.sh "$owner" "$tap" "$RUNNER_TEMP/tag"
       - name: Compile the formula and test the launcher
         run: |
           set -euo pipefail

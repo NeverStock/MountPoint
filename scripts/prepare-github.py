@@ -11,7 +11,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
@@ -44,7 +43,6 @@ def prepare(stage, owner):
     source = stage / "MountPoint"
     tap = stage / "homebrew-mountpoint"
     release = stage / "release"
-    release.mkdir()
     snapshot = files(ROOT)
     for name in sorted(snapshot):
         dst = source / name
@@ -57,38 +55,26 @@ def prepare(stage, owner):
     notes = source / "docs" / (version + ".md")
     for file in (source / "README.md", notes):
         original = file.read_text()
-        if "OWNER/" not in original:
-            raise SystemExit("Run from the publication template with account markers")
-        text = original.replace("OWNER/", owner + "/")
+        # Accept the published checkout as well as an unfilled template.
+        text = original.replace("NeverStock/", "OWNER/").replace("OWNER/", owner + "/")
         if owner != "OWNER":
             text = re.sub(r" If the account is still a placeholder, [^\n]+\n", "\n", text)
         file.write_text(text)
 
     ref = commit(source, snapshot, "Prepare MountPoint " + version + " source preview")
-    run(source, sys.executable, "scripts/make-tap.py", str(tap), "--owner", owner)
+    run(source, sys.executable, "scripts/make-tap.py", str(tap), "--owner", owner, "--release-dir", str(release))
     name = "MountPoint-" + version + "-source.zip"
-    archive = tap / "Source" / name
-    expected = {"README.md", "Formula/mountpoint.rb", "LICENSE",
-                "SHA256SUMS", "Source/" + name}
+    archive = release / name
+    expected = {"README.md", "Formula/mountpoint.rb", "LICENSE"}
     run(tap, "ruby", "-c", "Formula/mountpoint.rb")
-    run(tap, "shasum", "-a", "256", "-c", "SHA256SUMS")
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    if ('sha256 "' + digest + '"') not in (tap / "Formula/mountpoint.rb").read_text():
-        raise SystemExit("Formula does not reference the source checksum")
-    prefix = "MountPoint-" + version + "/"
-    with zipfile.ZipFile(archive) as z:
-        if sorted(z.namelist()) != sorted(prefix + x for x in snapshot):
-            raise SystemExit("Source archive file list differs from the repository")
-        for path in snapshot:
-            member = z.getinfo(prefix + path)
-            if (z.read(member) != (source / path).read_bytes() or
-                    (member.external_attr >> 16) & 0o777 != (source / path).stat().st_mode & 0o777):
-                raise SystemExit("Source mismatch: " + path)
+    formula = (tap / "Formula/mountpoint.rb").read_text()
+    url = f"https://github.com/{owner}/MountPoint/releases/download/v{version}/{name}"
+    if f'url "{url}"' not in formula or f'sha256 "{digest}"' not in formula:
+        raise SystemExit("Formula does not reference the release asset and checksum")
     tap_ref = commit(tap, expected, "Build MountPoint " + version + " from source with Homebrew")
     if owner != "OWNER":
         git(source, "tag", "v" + version, ref)
-    shutil.copyfile(archive, release / name)
-    (release / "SHA256SUMS").write_text(digest + "  " + name + "\n")
     run(release, "shasum", "-a", "256", "-c", "SHA256SUMS")
     shutil.copyfile(notes, stage / "RELEASE.md")
     (stage / "REVIEW.txt").write_text(
