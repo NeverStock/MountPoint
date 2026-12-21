@@ -1,0 +1,2 @@
+"NSRemovableVolumesUsageDescription" = "MountPoint seçili diskteki dosyaları okumak ve yazmak için erişim ister.";
+"NSNetworkVolumesUsageDescription" = "macOS yerel MountPoint birimini ağ birimi olarak görür. Dosyalar yalnızca bu Mac’te işlenir.";

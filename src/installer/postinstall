@@ -1,0 +1,14 @@
+trusted "$helper.pending" 600 || fail "Missing installation state."
+printf '%s %s\n' "$uid" "$uuid" | cmp -s - "$helper.pending" || fail 'Console account changed during installation.'
+trusted "$helper" 755 && [ "$(shasum -a 256 "$helper" | cut -d' ' -f1)" = '@HASH@' ] || fail 'Helper integrity check failed.'
+codesign --verify --deep --strict -R='cdhash H"@APPHASH@"' "$app" || fail 'Application verification failed.'
+if missing "$account"; then
+    file=$(mktemp "$dir/.mountpoint-account.XXXXXXXX")
+    trap 'rm -f "$file"' EXIT
+    printf '%s %s\n' "$uid" "$uuid" > "$file"
+    chown 0:0 "$file"
+    chmod 600 "$file"
+    ln "$file" "$account" && rm "$file" || fail 'Could not bind account.'
+fi
+trusted "$account" 600 && printf '%s %s\n' "$uid" "$uuid" | cmp -s - "$account" || fail 'Account verification failed.'
+rm "$helper.pending"

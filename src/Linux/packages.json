@@ -1,0 +1,198 @@
+{
+  "blkid-2.42.4-r3.apk": [
+    "44ea5467d0153f32ce4dbf2ab39f14c1149a805302e15fd4dde195e0b6d9d9b4",
+    "LGPL-1.0-only",
+    "util-linux",
+    "087ea48145e24307010ba91f403c5ff8f402568c",
+    "https://git.kernel.org/cgit/utils/util-linux/util-linux.git"
+  ],
+  "btrfs-progs-7.3-r0.apk": [
+    "65d37b35ad4d33902247838df47b7af11b066071ce7ab63aef65dd966f097b2d",
+    "GPL-2.0-or-later",
+    "btrfs-progs",
+    "f50d7166f7f56cb43d007b02abc87bc5bc2e3ebe",
+    "https://btrfs.wiki.kernel.org"
+  ],
+  "busybox-static-1.38.0-r9.apk": [
+    "f8bb13c6250b78d96be79ec5447fda1ef732513ea6ff6ce1a4a2d0938372e8bc",
+    "GPL-2.0-only",
+    "busybox",
+    "670c4c332e98ff2e88db95867c088c82161d1cf5",
+    "https://busybox.net/"
+  ],
+  "e2fsprogs-1.47.4-r0.apk": [
+    "42169877705b9cf21d81ac258da3fd95bf11c27a34fb74e3a60fd6f2715e3bf7",
+    "GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause AND MIT",
+    "e2fsprogs",
+    "8683a6972cb245fbbdb535dad6435a9930bb9374",
+    "https://e2fsprogs.sourceforge.net/"
+  ],
+  "e2fsprogs-libs-1.47.4-r0.apk": [
+    "7aa40ef1621ddafceba50b5f2a7c7936629fd302710816b355d8a0471e7098cd",
+    "GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause AND MIT",
+    "e2fsprogs",
+    "8683a6972cb245fbbdb535dad6435a9930bb9374",
+    "https://e2fsprogs.sourceforge.net/"
+  ],
+  "eudev-libs-3.2.15-r0.apk": [
+    "1dd68ce7699df3b60fe65f756ddef50433ae17da88dcd41c793b4836439d1218",
+    "GPL-2.0-or-later",
+    "eudev",
+    "50f78b50bb5575d7307b7c812e3b78115bca2580",
+    "https://github.com/eudev-project/eudev"
+  ],
+  "inih-62-r0.apk": [
+    "6d3e3c20d068c2c64f1be4e58c4f68aa7fe4ad10b509bbefa50a9f2ac4d35549",
+    "BSD-3-Clause",
+    "inih",
+    "f62350e037a6e8cc2e4f21bd918862859b6169fd",
+    "https://github.com/benhoyt/inih"
+  ],
+  "keyutils-libs-1.6.3-r4.apk": [
+    "ceb657ada727dd6d90b7e8436b183ebc73f7b09dab5ac56ed07b7d95bcbfc0cb",
+    "GPL-2.0-or-later AND LGPL-2.0-or-later",
+    "keyutils",
+    "8bac74716d06c84627ab02d101fd9d2bafd0a34c",
+    "https://people.redhat.com/~dhowells/keyutils/"
+  ],
+  "krb5-libs-1.22.4-r0.apk": [
+    "65c2a97d0da2db4e429127b634a99e7b2c5145d8cbb6f5fc62ba0e4288bcf799",
+    "MIT",
+    "krb5",
+    "845d5e7140046f2a47c699b79e8d98b3983c9dce",
+    "https://web.mit.edu/kerberos/www/"
+  ],
+  "libblkid-2.42.4-r3.apk": [
+    "6533b671a5eaa5c2ff6403c3ebaf4ee58edfda3ac2dff2273aa201103b89be14",
+    "LGPL-2.1-or-later",
+    "util-linux",
+    "087ea48145e24307010ba91f403c5ff8f402568c",
+    "https://git.kernel.org/cgit/utils/util-linux/util-linux.git"
+  ],
+  "libcom_err-1.47.4-r0.apk": [
+    "423e33ca0772f9a0b889b3d566e5a4f197518580fe315b99e5d4ea4cd84ae266",
+    "GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause AND MIT",
+    "e2fsprogs",
+    "8683a6972cb245fbbdb535dad6435a9930bb9374",
+    "https://e2fsprogs.sourceforge.net/"
+  ],
+  "libcrypto3-3.5.10-r0.apk": [
+    "9f0041b9f4cebf0399316e305523bf36cc68db124c4ccfec9de989c7bf39b4ae",
+    "Apache-2.0",
+    "openssl",
+    "50ad5d792191f346db948d0ca6614c561e3d3b4b",
+    "https://www.openssl.org/"
+  ],
+  "libeconf-0.8.8-r0.apk": [
+    "9fc6f6a163a84104a09cea3bf2b482ccf011dd891ee181d5dba3d0288de50360",
+    "MIT",
+    "libeconf",
+    "5eca3b0c3affd6256661bd6c5e1ba83e705b4f9a",
+    "https://github.com/openSUSE/libeconf"
+  ],
+  "libintl-1.0-r0.apk": [
+    "2494e90c936d5902c33e938841f7211c6fcf2f1557e81e5aab633ae4cea7ebb9",
+    "LGPL-2.1-or-later",
+    "gettext",
+    "a0b12dbf67fb047e79a1b76c6dfe6f2904d0d391",
+    "https://www.gnu.org/software/gettext/gettext.html"
+  ],
+  "libssl3-3.5.10-r0.apk": [
+    "599e7da3c161853553e3c8ab372b8517afdf3465dd1331684b61a34207e74570",
+    "Apache-2.0",
+    "openssl",
+    "50ad5d792191f346db948d0ca6614c561e3d3b4b",
+    "https://www.openssl.org/"
+  ],
+  "libtirpc-1.3.5-r1.apk": [
+    "40c8a37575fa6a72ac04e85ed9f9aaffb9a9807c86dd964a4af00857841b294b",
+    "BSD-3-Clause",
+    "libtirpc",
+    "4519a8c0bafdd843397d13a9146c906ff64a6c2f",
+    "https://sourceforge.net/projects/libtirpc/"
+  ],
+  "libuuid-2.42.4-r3.apk": [
+    "178ff521fb3bce904d3d4f3d6147dc5295379f9938fa82639c98a4605aa936dc",
+    "BSD-3-Clause",
+    "util-linux",
+    "087ea48145e24307010ba91f403c5ff8f402568c",
+    "https://git.kernel.org/cgit/utils/util-linux/util-linux.git"
+  ],
+  "libverto-0.3.2-r2.apk": [
+    "b4812fdff0d958bd44b3924a5eb6ac4c2da28f11d964e626de92b92fc1ff24cd",
+    "MIT",
+    "libverto",
+    "84a227baf001b6e0208e3352b294e4d7a40e93de",
+    "https://github.com/latchset/libverto"
+  ],
+  "linux-virt-7.3.9-r0.apk": [
+    "252f96d434c05945501f4b55ede97b0160030dbd8ce9f177bfb5cf4fb1d2b8a5",
+    "GPL-2.0-only",
+    "linux-lts",
+    "2d07ba48bf5c9436a4dec53ea5cd9b8cbab4c859",
+    "https://www.kernel.org"
+  ],
+  "lzo-2.10-r5.apk": [
+    "2bf5cc478a4f60e191a071c15e67e46c7a814772ced21317e09b904ece3139a6",
+    "GPL-2.0-or-later",
+    "lzo",
+    "03fe9a0a61940d07592e897e7a5983e2c7d91fff",
+    "https://www.oberhumer.com/opensource/lzo"
+  ],
+  "musl-1.2.6-r7.apk": [
+    "1940044c6e276d36caa76b930eed6b091509c0e016c8bad63ca7f39937bc25ec",
+    "MIT",
+    "musl",
+    "68e3a21a1aa6cc7d2b493f6dcf2e3489d85bccac",
+    "https://musl.libc.org/"
+  ],
+  "userspace-rcu-0.15.3-r0.apk": [
+    "c62054b0eea983bbbb61bad83fbaea463fa9092d47ea3706994a4c11ee9b3845",
+    "LGPL-2.1-or-later",
+    "userspace-rcu",
+    "e7494294eddc019bc834a79e1eedeca35de22733",
+    "https://liburcu.org/"
+  ],
+  "xfsprogs-7.3.0-r0.apk": [
+    "5e3ec58eef833f46612a61283a4465f82304cc5dda393ba52748dc41bfdda216",
+    "LGPL-2.1-or-later",
+    "xfsprogs",
+    "42a8bed9e32ccd252742e6b7ebced942fd8eb7ee",
+    "https://xfs.org/index.php/Main_Page"
+  ],
+  "zfs-2.4.5-r0.apk": [
+    "2ed21269367ac65081dfe74731abfb7ae5a40334f709fe94ce8eb8dfa160535c",
+    "CDDL-1.0",
+    "zfs",
+    "c3fba9b25d5533b678a618f32f0b8754b12942ef",
+    "https://openzfs.org"
+  ],
+  "zfs-libs-2.4.5-r0.apk": [
+    "33ace5e3ac803c9132901aa9f09c4cfec780cd230949ddc735db94eaa8342bb0",
+    "CDDL-1.0",
+    "zfs",
+    "c3fba9b25d5533b678a618f32f0b8754b12942ef",
+    "https://openzfs.org"
+  ],
+  "zfs-virt-7.3.9-r0.apk": [
+    "7ee37d7ee08ba57fe3a3bd564358d1377188605df5905c221cbc9d7d47046e1b",
+    "CDDL-1.0",
+    "zfs-lts",
+    "a02a0755101d54e97c2fd15b73fa85e62a500af3",
+    "https://openzfs.org"
+  ],
+  "zlib-1.4-r0.apk": [
+    "dd5fd78f4a41e92bb11a06c8895dd1f751ed77b12b17a8e9df4a7920520f8bb0",
+    "Zlib",
+    "zlib",
+    "b2950bb0ed4be3c96c018350a4d1848316bf211c",
+    "https://zlib.net/"
+  ],
+  "zstd-libs-1.6.0-r1.apk": [
+    "550368c84713ae0b199e2acdeb2151310b97688f2c8cc89f71ffa8870dc03d30",
+    "BSD-3-Clause OR GPL-2.0-or-later",
+    "zstd",
+    "feb6f46f38c5a25cb9b9cebb594733e9edea6be1",
+    "https://facebook.github.io/zstd/"
+  ]
+}

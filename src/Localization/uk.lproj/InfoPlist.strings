@@ -1,0 +1,2 @@
+"NSRemovableVolumesUsageDescription" = "Програмі MountPoint потрібен доступ для читання й запису файлів на вибраному диску.";
+"NSNetworkVolumesUsageDescription" = "macOS вважає локальний том MountPoint мережевим. Файли обробляються лише на цьому Mac.";

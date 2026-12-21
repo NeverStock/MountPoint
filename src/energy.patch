@@ -1,0 +1,237 @@
+--- a/src/devwatch.c	2026-11-18 13:08:30
++++ b/src/devwatch.c	2026-12-18 23:48:32
+@@ -29,6 +29,14 @@
+ static uint64_t g_rdev;	/* device number (character / block device) or inode (image file) */
+ static int g_have_dev;
+ static int g_iostat_ok;
++static _Atomic int sample_stats = 1;
++
++/* Media removal checks stay active even with no requests in flight. */
++void ntbridge_sample_progress(int active)
++{
++	atomic_store_explicit(&sample_stats, active, memory_order_relaxed);
++}
++static io_service_t g_media;
+ static int g_media_ok;		/* an IOMedia for this disk existed in IOKit at prepare time: from then on its presence decides */
+ static uint64_t g_io_last;
+ static _Atomic uint64_t g_progress;
+@@ -81,12 +89,28 @@
+  */
+ static int media_present(const char *bsd)
+ {
++	/* Follow the original IOMedia object, not a reused disk number. The
++	 * BSD lookup is also a fallback for devices outside the service plane.
++	 * Periodically revalidate the binding even if an object lingers. */
++	static unsigned checks;
++	if (g_media) {
++		if (!IORegistryEntryInPlane(g_media, kIOServicePlane))
++			return 0;
++		if (++checks < 20)
++			return 1;
++		checks = 0;
++	}
+ 	io_service_t m = IOServiceGetMatchingService(MACH_PORT_NULL, IOBSDNameMatching(MACH_PORT_NULL, 0, bsd));
+ 
+ 	if (!m)
+ 		return 0;
++	if (!g_media && IORegistryEntryInPlane(m, kIOServicePlane)) {
++		g_media = m;
++		return 1;
++	}
++	int same = !g_media || IOObjectIsEqualTo(m, g_media);
+ 	IOObjectRelease(m);
+-	return 1;
++	return same;
+ }
+ 
+ uint64_t openmacfuse_devwatch_iostat(const char *bsd, int *ok)
+@@ -218,7 +242,7 @@
+ 			pthread_mutex_lock(&g_mu);
+ 			continue;
+ 		}
+-		if (g_iostat_ok) {
++		if (g_iostat_ok && atomic_load_explicit(&sample_stats, memory_order_relaxed)) {
+ 			int ok;
+ 			uint64_t v = openmacfuse_devwatch_iostat(g_bsd, &ok);
+ 
+@@ -254,6 +278,10 @@
+ 	pthread_cond_signal(&g_cv);
+ 	pthread_mutex_unlock(&g_mu);
+ 	pthread_join(g_th, NULL);
++	if (g_media) {
++		IOObjectRelease(g_media);
++		g_media = IO_OBJECT_NULL;
++	}
+ 	g_running = 0;
+ 	g_f = NULL;
+ }
+--- a/src/fuse_lib.c	2026-12-16 20:34:06
++++ b/src/fuse_lib.c	2026-12-18 23:48:32
+@@ -1211,15 +1211,27 @@
+ 	return v;
+ }
+ 
++extern void ntbridge_sample_progress(int active);
++static pthread_mutex_t wd_mutex = PTHREAD_MUTEX_INITIALIZER;
++static pthread_cond_t wd_cond = PTHREAD_COND_INITIALIZER;
++
+ static void *wd_thread(void *arg)
+ {
++	int active = 1;
+ 	struct fuse *f = arg;
+ 	uint64_t pv = wd_progress(f), pt = openmacfuse_uptime_ns(), hb = 0;
+ 
+-	while (!f->wd_stop) {
++	for (;;) {
+ 		uint64_t now, v, req, idle, acc, x;
+-
+-		usleep(200 * 1000);
++		int fast = active || f->mounting || !f->loop_running;
++		struct timespec delay = {fast ? 0 : 1, fast ? 200000000L : 0};
++		pthread_mutex_lock(&wd_mutex);
++		if (!f->wd_stop)
++			pthread_cond_timedwait_relative_np(&wd_cond, &wd_mutex, &delay);
++		int stop = f->wd_stop;
++		pthread_mutex_unlock(&wd_mutex);
++		if (stop)
++			break;
+ 		now = openmacfuse_uptime_ns();
+ 		v = wd_progress(f);
+ 		if (v != pv) {
+@@ -1233,6 +1245,8 @@
+ 		if ((!f->wd_ns && !f->mount_stuck_ns) || f->wd_fired_ns)
+ 			continue;
+ 		openmacfuse_tp_health(&f->tp, &req, &idle, &acc);
++		active = req || f->extra_t0 || f->mounting || !f->loop_running;
++		ntbridge_sample_progress(active);
+ 		/*
+ 		 * During the mount handshake (two kernel panics seen on macOS 12): when handshake
+ 		 * requests get no reply, the macOS 12 NFS client closes the connection after about 13 seconds
+@@ -1312,7 +1326,10 @@
+ {
+ 	if (!f->wd_running)
+ 		return;
++	pthread_mutex_lock(&wd_mutex);
+ 	f->wd_stop = 1;
++	pthread_cond_broadcast(&wd_cond);
++	pthread_mutex_unlock(&wd_mutex);
+ 	pthread_join(f->wd_th, NULL);
+ 	f->wd_running = 0;
+ }
+--- a/src/server.c	2026-11-18 13:08:30
++++ b/src/server.c	2026-12-18 23:48:32
+@@ -18,6 +18,7 @@
+  */
+ #include <arpa/inet.h>
+ #include <errno.h>
++#include <fcntl.h>
+ #include <netinet/in.h>
+ #include <netinet/tcp.h>
+ #include <poll.h>
+@@ -310,10 +311,15 @@
+ }
+ 
+ /* Wait for fd to become readable: 1 readable, 0 timeout, -1 error */
+-static int wait_readable(int fd, int ms)
++static int wait_readable(struct openmacfuse_tp *tp, int fd)
+ {
+-	struct pollfd p = { .fd = fd, .events = POLLIN };
+-	int r = poll(&p, 1, ms);
++	/* A single unread byte wakes every waiter. Leave it in place through
++	 * the last join. Keep the original fallback if no pipe is available. */
++	struct pollfd p[2] = { {fd, POLLIN, 0}, {tp->pausefd[0], POLLIN, 0} };
++	int armed = tp->pausefd[0] >= 0;
++	int r = poll(p, armed ? 2 : 1, armed ? 5000 : 100);
++	if (r > 0 && p[1].revents)
++		return 0;
+ 
+ 	if (r < 0)
+ 		return errno == EINTR ? 0 : -1;
+@@ -374,7 +380,7 @@
+ 				usleep(100 * 1000);
+ 			continue;
+ 		}
+-		rc = wait_readable(cn->fd, 100);
++		rc = wait_readable(tp, cn->fd);
+ 		if (rc == 0)
+ 			continue;
+ 		if (rc < 0)
+@@ -479,7 +485,7 @@
+ 		int one = 1, fd, rc;
+ 
+ 		tp->acc_beat = openmacfuse_uptime_ns();
+-		rc = wait_readable(tp->lfd, 100);
++		rc = wait_readable(tp, tp->lfd);
+ 
+ 		if (rc <= 0) {
+ 			reap_dead(tp, 0);
+@@ -557,6 +563,16 @@
+ 	tp->s = s;
+ 	tp->lfd = lfd;
+ 	tp->wake_w = wake_w;
++	if (pipe(tp->pausefd) < 0) {
++		tp->pausefd[0] = tp->pausefd[1] = -1;
++	} else if (fcntl(tp->pausefd[0], F_SETFD, FD_CLOEXEC) < 0 ||
++		   fcntl(tp->pausefd[1], F_SETFD, FD_CLOEXEC) < 0 ||
++		   fcntl(tp->pausefd[0], F_SETFL, O_NONBLOCK) < 0 ||
++		   fcntl(tp->pausefd[1], F_SETFL, O_NONBLOCK) < 0) {
++		close(tp->pausefd[0]);
++		close(tp->pausefd[1]);
++		tp->pausefd[0] = tp->pausefd[1] = -1;
++	}
+ 	tp->bufsize = s->rwsize + REC_HEADROOM;
+ 	pthread_mutex_init(&tp->mu, NULL);
+ 	signal(SIGPIPE, SIG_IGN);
+@@ -589,8 +605,14 @@
+ 	if (!tp->running)
+ 		return;
+ 	tp->pausing = 1;
++	if (tp->pausefd[1] >= 0)
++		while (write(tp->pausefd[1], "p", 1) < 0 && errno == EINTR) {}
+ 	pthread_join(tp->acc_th, NULL);
+ 	reap_dead(tp, 1);	/* join all connection threads (live ones stay on the list) */
++	if (tp->pausefd[0] >= 0) {
++		char byte;
++		while (read(tp->pausefd[0], &byte, 1) < 0 && errno == EINTR) {}
++	}
+ 	tp->running = 0;
+ 	tp->pausing = 0;
+ }
+@@ -601,6 +623,11 @@
+ 	int i;
+ 
+ 	openmacfuse_tp_pause(tp);
++	if (tp->pausefd[0] >= 0) {
++		close(tp->pausefd[0]);
++		close(tp->pausefd[1]);
++		tp->pausefd[0] = tp->pausefd[1] = -1;
++	}
+ 	pthread_mutex_lock(&tp->mu);
+ 	while ((cn = tp->conns)) {
+ 		tp->conns = cn->next;
+--- a/src/server.h	2026-11-18 13:08:30
++++ b/src/server.h	2026-12-18 23:48:32
+@@ -49,6 +49,7 @@
+ 	int			wake_w;		/* optional: a byte is written here when a connection closes */
+ 
+ 	pthread_mutex_t		mu;
++	int			pausefd[2];	/* wake all socket waiters together */
+ 	volatile int		pausing;	/* non-zero: each thread exits after finishing the request in hand */
+ 	int			running;	/* whether the threads are running */
+ 	pthread_t		acc_th;
+--- a/src/watchdog.c	2026-11-18 13:08:30
++++ b/src/watchdog.c	2026-12-18 23:48:32
+@@ -274,7 +274,12 @@
+ 	glog(c, &m);
+ 	for (;;) {
+ 		struct pollfd p = { .fd = rfd, .events = POLLIN };
+-		int r = poll(&p, 1, 250);
++		/* EOF and each heartbeat wake poll. Preserve the stall deadline. */
++		uint64_t age = (openmacfuse_uptime_ns() - last) / 1000000ULL;
++		int ms = 2000;
++		if (c->stall_ms && age + ms >= c->stall_ms)
++			ms = age >= c->stall_ms ? 0 : (int)(c->stall_ms - age);
++		int r = poll(&p, 1, ms);
+ 
+ 		if (r > 0) {
+ 			char b[256];

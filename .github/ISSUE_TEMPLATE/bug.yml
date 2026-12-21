@@ -1,0 +1,40 @@
+name: Report a bug
+description: Report a reproducible problem with installation, mounting or the interface.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For possible data loss or a security issue, stop using the drive and follow SECURITY.md. Do not post a disk image, private filenames, user IDs, drive serials or raw logs here.
+  - type: input
+    id: environment
+    attributes:
+      label: MountPoint and macOS versions
+      placeholder: "1.2.3, macOS 26, Apple silicon, Homebrew build"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected feature
+      options:
+        - Installation or update
+        - NTFS
+        - Linux or ZFS
+        - Finder or eject
+        - Interface or translation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: symptoms
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the filesystem and access mode if relevant. Remove personal details from error messages.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce on disposable media
+      description: Do not repeat operations that might put data at risk.

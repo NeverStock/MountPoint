@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>MountPoint 1.2.3</title>
+    <options customize="never" hostArchitectures="arm64" require-scripts="true"/>
+    <domains enable_localSystem="true" enable_anywhere="false" enable_currentUserHome="false"/>
+    <volume-check><allowed-os-versions><os-version min="26.0"/></allowed-os-versions></volume-check>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <license file="LICENSE.rtf" mime-type="application/rtf"/>
+    <conclusion file="finish.html" mime-type="text/html"/>
+    <choices-outline>
+        <line choice="main"/>
+        <line choice="module"/>
+    </choices-outline>
+    <choice id="main" title="MountPoint" visible="false" start_selected="true">
+        <pkg-ref id="local.mountpoint.installer"/>
+    </choice>
+    <choice id="module" title="FUSE-T FSKit" visible="false" selected="!system.files.fileExistsAtPath('/Applications/fuse-t.app')">
+        <pkg-ref id="local.mountpoint.fskit"/>
+    </choice>
+    <pkg-ref id="local.mountpoint.installer" version="1.2.3" auth="Root">#main.pkg</pkg-ref>
+    <pkg-ref id="local.mountpoint.fskit" version="1.2.3" auth="Root">#module.pkg</pkg-ref>
+</installer-gui-script>

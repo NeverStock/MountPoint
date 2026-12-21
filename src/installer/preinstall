@@ -1,0 +1,20 @@
+# Reject unrelated, broken or incompatible components. Never replace a shared copy.
+if ! missing "$ft"; then
+    [ ! -L "$ft" ] && codesign --verify --deep --strict -R='anchor apple generic and identifier "org.fuset.fskit-srv" and certificate leaf[subject.OU] = "6DY7Z4SVDZ"' "$ft" &&
+    codesign --verify --strict -R='anchor apple generic and identifier "org.fuset.fskit-srv.module" and certificate leaf[subject.OU] = "6DY7Z4SVDZ" and (cdhash H"0015bc081b9df2752e761467a43733cb0eed4a84" or cdhash H"41d108c398fd467e90d1244c8f193ba171b55b38")' "$ft/Contents/Extensions/FskitSrvModule.appex" ||
+        fail 'A different FUSE-T version exists. Check compatibility before installing.'
+fi
+if launchctl print "system/$job.v122" >/dev/null 2>&1; then fail "Unregister the previous service before updating."; fi
+if launchctl print "system/$job" >/dev/null 2>&1; then
+    fail 'Unregister the previous service before updating.'
+fi
+# Carry the active account across installer phases without relying on tmp paths.
+if missing "$dir"; then install -d -o root -g wheel -m 755 "$dir"; fi
+stamp=$helper.pending
+if ! missing "$stamp"; then trusted "$stamp" 600 || fail 'Invalid pending transaction.'; fi
+file=$(mktemp "$dir/.mountpoint-pending.XXXXXXXX")
+trap 'rm -f "$file"' EXIT
+printf '%s %s\n' "$uid" "$uuid" > "$file"
+chown 0:0 "$file"
+chmod 600 "$file"
+mv -f "$file" "$stamp"

@@ -1,0 +1,75 @@
+name: Homebrew installation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 35
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Verify the published tap against this checkout
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = arm64
+          test "$(stat -f %u /dev/console)" = "$(id -u)"
+          test ! -e /Applications/MountPoint.app
+          test ! -e /Applications/fuse-t.app
+          test ! -e /Library/PrivilegedHelperTools/local.mountpoint.sdaccess
+          sw_vers
+          brew --version
+          owner="$GITHUB_REPOSITORY_OWNER"
+          brew tap "$owner/mountpoint"
+          tap="$(brew --repository "$owner/mountpoint")"
+          git -C "$tap" rev-parse HEAD
+          python3 scripts/make-tap.py "$RUNNER_TEMP/expected" --owner "$owner"
+          cmp "$RUNNER_TEMP/expected/Formula/mountpoint.rb" "$tap/Formula/mountpoint.rb"
+          (cd "$tap" && shasum -a 256 -c SHA256SUMS)
+          cmp "$RUNNER_TEMP/expected/SHA256SUMS" "$tap/SHA256SUMS"
+      - name: Compile the formula and test the launcher
+        run: |
+          set -euo pipefail
+          formula="$GITHUB_REPOSITORY_OWNER/mountpoint/mountpoint"
+          if brew help trust >/dev/null 2>&1; then brew trust --formula "$formula"; fi
+          brew install "$formula"
+          brew test "$formula"
+          mountpoint-setup --version
+          mountpoint-setup verify
+          mountpoint-setup path > "$RUNNER_TEMP/packages"
+      - name: Install, launch without mounting drives and remove on this disposable runner
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          app=/Applications/MountPoint.app
+          helper=/Library/PrivilegedHelperTools/local.mountpoint.sdaccess
+          installer="$(sed -n '1p' "$RUNNER_TEMP/packages")"
+          remover="$(sed -n '2p' "$RUNNER_TEMP/packages")"
+          sudo -n /usr/sbin/installer -pkg "$installer" -target /
+          codesign --verify --deep --strict "$app"
+          codesign --verify --strict "$helper"
+          codesign --verify --deep --strict /Applications/fuse-t.app
+          test -f "$helper.account"
+          "$app/Contents/MacOS/MountPoint" --status | tee "$RUNNER_TEMP/status"
+          grep -q 'default = manual, exceptions = 0' "$RUNNER_TEMP/status"
+          "$app/Contents/MacOS/MountPoint" --background &
+          pid=$!
+          sleep 5
+          kill -0 "$pid"
+          kill -TERM "$pid"
+          wait "$pid" || test "$?" = 143
+          sudo -n /usr/sbin/installer -pkg "$remover" -target /
+          test ! -e "$app"
+          test ! -e "$helper"
+          test ! -e "$helper.account"
+          test -d /Applications/fuse-t.app
+          brew uninstall "$GITHUB_REPOSITORY_OWNER/mountpoint/mountpoint"
+          brew untap "$GITHUB_REPOSITORY_OWNER/mountpoint"

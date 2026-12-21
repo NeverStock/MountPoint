@@ -1,0 +1,2 @@
+"NSRemovableVolumesUsageDescription" = "MountPoint が選択したディスクのファイルを読み書きするためにアクセスが必要です。";
+"NSNetworkVolumesUsageDescription" = "macOS は MountPoint のローカルボリュームをネットワークボリュームとして扱います。ファイルはこの Mac 上でのみ処理されます。";

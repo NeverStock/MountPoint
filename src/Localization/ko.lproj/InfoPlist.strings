@@ -1,0 +1,2 @@
+"NSRemovableVolumesUsageDescription" = "MountPoint가 선택한 디스크에서 파일을 읽고 쓰려면 접근 권한이 필요합니다.";
+"NSNetworkVolumesUsageDescription" = "macOS는 MountPoint의 로컬 볼륨을 네트워크 볼륨으로 인식합니다. 파일은 이 Mac에서만 처리됩니다.";

@@ -1,0 +1,299 @@
+--- a/src/devwatch.c
++++ b/src/devwatch.c
+@@ -6,6 +6,7 @@
+  */
+ #include <errno.h>
+ #include <pthread.h>
++#include <pthread/qos.h>
+ #include <stdatomic.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -16,6 +17,7 @@
+ 
+ #include <CoreFoundation/CoreFoundation.h>
+ #include <IOKit/IOKitLib.h>
++#include <dispatch/dispatch.h>
+ 
+ #include "fuse.h"
+ #include "devwatch.h"
+@@ -34,7 +36,9 @@
+ /* Media removal checks stay active even with no requests in flight. */
+ void ntbridge_sample_progress(int active)
+ {
+-	atomic_store_explicit(&sample_stats, active, memory_order_relaxed);
++	extern void ntbridge_wake_probe(void);
++    if (!atomic_exchange_explicit(&sample_stats, active, memory_order_relaxed) && active)
++        ntbridge_wake_probe();
+ }
+ static io_service_t g_media;
+ static int g_media_ok;		/* an IOMedia for this disk existed in IOKit at prepare time: from then on its presence decides */
+@@ -96,7 +100,7 @@
+ 	if (g_media) {
+ 		if (!IORegistryEntryInPlane(g_media, kIOServicePlane))
+ 			return 0;
+-		if (++checks < 20)
++		if (++checks < (atomic_load_explicit(&sample_stats, memory_order_relaxed) ? 20 : 2))
+ 			return 1;
+ 		checks = 0;
+ 	}
+@@ -205,28 +209,97 @@
+ 		return 0;
+ 	}
+ 	return 1;
++}
++
++// Observe termination of the original media. Never infer removal from
++// another disk with the same BSD number. The timed fallback also covers
++// missed notifications and revalidates the BSD node and registry token.
++static IONotificationPortRef removal_port;
++static io_iterator_t removed_media;
++static dispatch_queue_t removal_queue;
++static int probe_due, terminated;
++void ntbridge_wake_probe(void)
++{
++    pthread_mutex_lock(&g_mu);
++    probe_due = 1;
++    pthread_cond_signal(&g_cv);
++    pthread_mutex_unlock(&g_mu);
++}
++static void media_changed(void *arg, io_iterator_t objects)
++{
++    io_object_t entry;
++    int found = 0;
++    while ((entry = IOIteratorNext(objects))) {
++        if (IOObjectIsEqualTo(entry, g_media))
++            found = 1;
++        IOObjectRelease(entry);
++    }
++    pthread_mutex_lock(&g_mu);
++    terminated |= found;
++    probe_due = 1;
++    pthread_cond_signal(&g_cv);
++    pthread_mutex_unlock(&g_mu);
++}
++static void drained(void *unused) {}
++static void unsubscribe(void)
++{
++    if (removal_port) {
++        IONotificationPortSetDispatchQueue(removal_port, NULL);
++        dispatch_sync_f(removal_queue, NULL, drained);
++        if (removed_media) IOObjectRelease(removed_media);
++        IONotificationPortDestroy(removal_port);
++    }
++    if (removal_queue) dispatch_release(removal_queue);
++    removal_port = NULL;
++    removal_queue = NULL;
++    removed_media = IO_OBJECT_NULL;
+ }
++static void subscribe(void)
++{
++    if (!g_media || !g_media_ok) return;
++    removal_queue = dispatch_queue_create("local.mountpoint.media", DISPATCH_QUEUE_SERIAL);
++    if (!removal_queue) return;
++    removal_port = IONotificationPortCreate(kIOMainPortDefault);
++    if (!removal_port) { unsubscribe(); return; }
++    CFMutableDictionaryRef match = IOServiceMatching("IOMedia");
++    if (!match || IOServiceAddMatchingNotification(removal_port,
++            kIOTerminatedNotification, match, media_changed, NULL, &removed_media) != KERN_SUCCESS) {
++        unsubscribe();
++        return;
++    }
++    media_changed(NULL, removed_media);  // drain to arm before delivering on the serial queue
++    IONotificationPortSetDispatchQueue(removal_port, removal_queue);
++}
+ 
+ static void *dw_thread(void *arg)
+ {
+ 	int reported = 0;
+ 
+ 	(void)arg;
+-	pthread_mutex_lock(&g_mu);
++    (void)pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0);
++    pthread_mutex_lock(&g_mu);
+ 	while (!g_stop) {
+-		struct timeval now;
+ 		struct timespec ts;
+ 		const char *why = NULL, *how = "";
+ 		int err = 0;
+ 
+-		gettimeofday(&now, NULL);
+-		ts.tv_sec = now.tv_sec + (now.tv_usec / 1000 + DW_PERIOD_MS) / 1000;
+-		ts.tv_nsec = (long)(((now.tv_usec / 1000 + DW_PERIOD_MS) % 1000) * 1000000L);
+-		pthread_cond_timedwait(&g_cv, &g_mu, &ts);
++        int idle = removal_port && !g_lostfile[0] && !reported &&
++                   !atomic_load_explicit(&sample_stats, memory_order_relaxed);
++        ts.tv_sec = idle ? 5 : 0;
++        ts.tv_nsec = idle ? 0 : DW_PERIOD_MS * 1000000L;
++        if (!probe_due)
++            pthread_cond_timedwait_relative_np(&g_cv, &g_mu, &ts);
++        probe_due = 0;
++        int gone = terminated;
+ 		if (g_stop)
+ 			break;
+ 		pthread_mutex_unlock(&g_mu);
+-		if (!dev_present(&why, &how, &err)) {
++		if (gone) {
++            why = "original IOMedia terminated";
++            how = "media_gone";
++            err = ENXIO;
++        }
++        if (gone || !dev_present(&why, &how, &err)) {
+ 			if (!reported) {
+ 				reported = 1;
+ 				openmacfuse_report("device_lost", "\"err\":%d,\"how\":\"%s\",\"probe_ms\":%d", err, how,
+@@ -263,8 +336,12 @@
+ 		return 0;
+ 	g_f = f;
+ 	g_stop = 0;
+-	if (pthread_create(&g_th, NULL, dw_thread, NULL) != 0)
+-		return -1;
++	terminated = probe_due = 0;
++    subscribe();
++    if (pthread_create(&g_th, NULL, dw_thread, NULL) != 0) {
++        unsubscribe();
++        return -1;
++    }
+ 	g_running = 1;
+ 	return 0;
+ }
+@@ -278,6 +355,7 @@
+ 	pthread_cond_signal(&g_cv);
+ 	pthread_mutex_unlock(&g_mu);
+ 	pthread_join(g_th, NULL);
++    unsubscribe();
+ 	if (g_media) {
+ 		IOObjectRelease(g_media);
+ 		g_media = IO_OBJECT_NULL;
+--- a/src/server.c
++++ b/src/server.c
+@@ -23,6 +23,7 @@
+ #include <netinet/tcp.h>
+ #include <poll.h>
+ #include <pthread.h>
++#include <pthread/qos.h>
+ #include <signal.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -317,7 +318,7 @@
+ 	 * the last join. Keep the original fallback if no pipe is available. */
+ 	struct pollfd p[2] = { {fd, POLLIN, 0}, {tp->pausefd[0], POLLIN, 0} };
+ 	int armed = tp->pausefd[0] >= 0;
+-	int r = poll(p, armed ? 2 : 1, armed ? 5000 : 100);
++	int r = poll(p, armed ? 2 : 1, armed ? 8000 : 100);
+ 	if (r > 0 && p[1].revents)
+ 		return 0;
+ 
+@@ -349,6 +350,7 @@
+ 
+ static void *conn_thread(void *arg)
+ {
++    (void)pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0);
+ 	struct openmacfuse_conn *cn = arg;
+ 	struct openmacfuse_tp *tp = cn->tp;
+ 	struct openmacfuse_server *s = tp->s;
+@@ -392,6 +394,8 @@
+ 			goto dead;
+ 		cn->rlen = rlen;
+ 		cn->req_t0 = openmacfuse_uptime_ns();
++        extern void ntbridge_request_started(void);
++        ntbridge_request_started();
+ 		rc = handle_call(s, cn, cn->rbuf, rlen, &out);
+ 		if (cn->taken) {
+ 			/*
+--- a/src/fuse_lib.c
++++ b/src/fuse_lib.c
+@@ -60,6 +60,7 @@
+ #include <limits.h>
+ #include <poll.h>
+ #include <pthread.h>
++#include <pthread/qos.h>
+ #include <signal.h>
+ #include <stdarg.h>
+ #include <stdio.h>
+@@ -72,6 +73,7 @@
+ #include <sys/sysctl.h>
+ #include <sys/un.h>
+ #include <sys/time.h>
++#include <stdatomic.h>
+ #include <syslog.h>
+ #include <time.h>
+ #include <unistd.h>
+@@ -1214,19 +1216,33 @@
+ extern void ntbridge_sample_progress(int active);
+ static pthread_mutex_t wd_mutex = PTHREAD_MUTEX_INITIALIZER;
+ static pthread_cond_t wd_cond = PTHREAD_COND_INITIALIZER;
++
++// Arm once when idle. A burst of filesystem calls needs only one wake.
++static _Atomic int wd_armed;
++void ntbridge_request_started(void)
++{
++    if (atomic_load_explicit(&wd_armed, memory_order_acquire) &&
++        atomic_exchange_explicit(&wd_armed, 0, memory_order_acq_rel)) {
++        pthread_mutex_lock(&wd_mutex);
++        pthread_cond_signal(&wd_cond);
++        pthread_mutex_unlock(&wd_mutex);
++    }
++}
+ 
+ static void *wd_thread(void *arg)
+ {
++    (void)pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0);
+ 	int active = 1;
+ 	struct fuse *f = arg;
+ 	uint64_t pv = wd_progress(f), pt = openmacfuse_uptime_ns(), hb = 0;
+ 
+ 	for (;;) {
+ 		uint64_t now, v, req, idle, acc, x;
+-		int fast = active || f->mounting || !f->loop_running;
+-		struct timespec delay = {fast ? 0 : 1, fast ? 200000000L : 0};
++		int fast = active || f->mounting || !f->loop_running || !f->wd_ns;
++		int relaxed = !fast && f->guard_ms >= 16000 && f->wd_ns >= 20000000000ULL;
++        struct timespec delay = {fast ? 0 : (relaxed ? 4 : 1), fast ? 200000000L : 0};
+ 		pthread_mutex_lock(&wd_mutex);
+-		if (!f->wd_stop)
++		if (!f->wd_stop && (fast || f->wd_fired_ns || atomic_load_explicit(&wd_armed, memory_order_acquire)))
+ 			pthread_cond_timedwait_relative_np(&wd_cond, &wd_mutex, &delay);
+ 		int stop = f->wd_stop;
+ 		pthread_mutex_unlock(&wd_mutex);
+@@ -1244,9 +1260,15 @@
+ 		}
+ 		if ((!f->wd_ns && !f->mount_stuck_ns) || f->wd_fired_ns)
+ 			continue;
+-		openmacfuse_tp_health(&f->tp, &req, &idle, &acc);
++		atomic_store_explicit(&wd_armed, 1, memory_order_release);
++        openmacfuse_tp_health(&f->tp, &req, &idle, &acc);
+ 		active = req || f->extra_t0 || f->mounting || !f->loop_running;
+-		ntbridge_sample_progress(active);
++		if (active) atomic_store_explicit(&wd_armed, 0, memory_order_release);
++        // Monitor requests immediately. Delay expensive registry statistics
++        // until one has actually spanned a watchdog tick. The handshake,
++        // notification port and absolute timeouts are independent of this.
++        int stalled = req && req <= now && now - req >= 150000000ULL;
++        ntbridge_sample_progress(stalled || f->extra_t0 || f->mounting || !f->loop_running);
+ 		/*
+ 		 * During the mount handshake (two kernel panics seen on macOS 12): when handshake
+ 		 * requests get no reply, the macOS 12 NFS client closes the connection after about 13 seconds
+@@ -1523,7 +1545,11 @@
+ 		int nconns;
+ 
+ 		f->loop_beat = openmacfuse_uptime_ns();
+-		if (poll(&p, 1, 1000) > 0)
++		// Connection close, loss and explicit exit signal wake[0].
++        // Keep one-second confirmation for a missing mount.
++        int timeout = !absent && f->wd_ns >= 20000000000ULL &&
++                      openmacfuse_tp_nconns(&f->tp) > 0 ? 8000 : 1000;
++        if (poll(&p, 1, timeout) > 0)
+ 			while (read(f->wake[0], buf, sizeof(buf)) > 0)
+ 				;
+ 		if (f->exited)
+--- a/src/watchdog.c
++++ b/src/watchdog.c
+@@ -276,7 +276,7 @@
+ 		struct pollfd p = { .fd = rfd, .events = POLLIN };
+ 		/* EOF and each heartbeat wake poll. Preserve the stall deadline. */
+ 		uint64_t age = (openmacfuse_uptime_ns() - last) / 1000000ULL;
+-		int ms = 2000;
++		int ms = c->stall_ms >= 16000 ? 8000 : 2000;
+ 		if (c->stall_ms && age + ms >= c->stall_ms)
+ 			ms = age >= c->stall_ms ? 0 : (int)(c->stall_ms - age);
+ 		int r = poll(&p, 1, ms);

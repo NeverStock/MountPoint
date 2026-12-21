@@ -1,0 +1,2 @@
+"NSRemovableVolumesUsageDescription" = "MountPoint benötigt Zugriff auf das ausgewählte Laufwerk, um Dateien zu lesen und zu schreiben.";
+"NSNetworkVolumesUsageDescription" = "macOS behandelt das lokale MountPoint-Volume als Netzwerkvolume. Dateien werden nur auf diesem Mac verarbeitet.";

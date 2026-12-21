@@ -1,0 +1,2 @@
+"NSRemovableVolumesUsageDescription" = "MountPoint 需要访问所选磁盘以读写文件。";
+"NSNetworkVolumesUsageDescription" = "macOS 将 MountPoint 本地宗卷视为网络宗卷。文件仅在这台 Mac 上处理。";

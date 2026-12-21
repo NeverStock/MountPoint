@@ -1,0 +1,51 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# This client only verifies the locally built files and opens macOS Installer.
+set -euo pipefail
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+unset CDPATH
+base=$(cd "$(dirname "$0")" && pwd -P)
+version=1.2.3
+pkg="MountPoint-$version-arm64-LOCAL.pkg"
+remove="Remove-$pkg"
+fail(){ printf '%s\n' "$*" >&2; exit 1; }
+usage(){ printf '%s\n' "MountPoint $version" 'Usage: mountpoint-setup install | remove | verify | path | --version' 'Use remove before brew uninstall. Finish the macOS Installer dialogs first.'; }
+[[ $# -le 1 ]] || { usage >&2;exit 64; }
+case "${1:-help}" in
+  --version) echo "MountPoint $version";exit 0;;
+  help|--help|-h) usage;exit 0;;
+  install|remove|verify|path) ;;
+  *) usage >&2;exit 64;;
+esac
+[[ $EUID -ne 0 ]] || fail 'Run as the signed-in user, without sudo.'
+cd "$base"
+for item in "$pkg" "$remove" SHA256SUMS package-identities; do
+    [[ -f "$item" && ! -L "$item" ]] || fail "Missing or unsafe file $item. Reinstall the formula."
+done
+# Hash only these two files, never follow paths supplied by a manifest.
+shasum -a 256 "$pkg" "$remove" | cmp -s - SHA256SUMS || fail 'Package checksum mismatch. Reinstall the formula.'
+case "$1" in
+  verify) echo "MountPoint $version packages verified";exit 0;;
+  path) printf '%s\n' "$base/$pkg" "$base/$remove";exit 0;;
+esac
+[[ "$(stat -f %u /dev/console)" == "$EUID" ]] || fail 'Use the active macOS desktop session.'
+[[ ! -e "$HOME/Applications/MountPoint.app" && ! -L "$HOME/Applications/MountPoint.app" ]] ||
+    fail 'A development copy exists in ~/Applications. Leave it untouched and test on a separate Mac.'
+[[ ! -e /Volumes/MountPoint && ! -L /Volumes/MountPoint ]] || fail 'Eject the active MountPoint drive first.'
+if pgrep -x 'BridgeEngine|FinderVolume|LinuxVolume|MountPoint|MountPointWindow' >/dev/null ||
+   launchctl print system/local.mountpoint.sdaccess.v122 >/dev/null 2>&1 ||
+   launchctl print system/local.mountpoint.sdaccess >/dev/null 2>&1;then
+    fail 'Eject all drives and choose Prepare for update or Prepare for removal in the MountPoint menu. Quit the app before continuing.'
+fi
+if [[ $1 == remove ]];then
+    [[ -d /Applications/MountPoint.app ]] || fail 'No system installation found.'
+    read -r cdhash digest < package-identities
+    helper=/Library/PrivilegedHelperTools/local.mountpoint.sdaccess
+    [[ "$cdhash" =~ ^[a-f0-9]{40}$ && "$digest" =~ ^[a-f0-9]{64}$ ]] || fail 'Invalid build record.'
+    [[ -f "$helper" && ! -L "$helper" && "$(shasum -a 256 "$helper"|cut -d' ' -f1)" == "$digest" ]] &&
+        codesign --verify --deep --strict -R="cdhash H\"$cdhash\"" /Applications/MountPoint.app ||
+        fail 'The installed build differs. Use the original matching removal package.'
+    pkg=$remove
+fi
+printf 'Opening %s in macOS Installer. Complete the installation there.\n' "$pkg"
+exec /usr/bin/open -a /System/Library/CoreServices/Installer.app "$base/$pkg"

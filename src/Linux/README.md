@@ -1,0 +1,10 @@
+# MountPoint 1.2 Linux helper
+
+The controller uses Disk Arbitration events and an IOMedia snapshot to find candidate external Linux and ZFS partitions. The partition type is only a hint. A guest starts only for a manual connection or a matching automatic mode. For physical volumes the signed host can request an exclusive partition descriptor from the account-specific MountPoint service. The host checks the IOMedia token, device number, size and access mode again. The NTFS engine cannot request Linux or ZFS access. A manual connection can use Apple's authopen. No automatic attempt falls back to an authentication dialog.
+
+An unprivileged Virtualization.framework process boots a Linux guest with a 512 MiB memory limit, two virtual CPUs, one partition, no network interface and no shared host directories. The guest probes with blkid, uses the Linux drivers or OpenZFS, and serves files over a single virtio socket. On read-only mounts the file descriptor, virtual block device, guest mount and FSKit view are all read-only. The app exposes regular files and directories to the local macOS user. The guest is a privileged reader within that partition. Do not use untrusted media or depend on preserving Linux ACLs, user ownership, extended attributes or arbitrary POSIX metadata.
+
+The bridge handles ext2, ext3, ext4, single-device Btrfs (default subvolume), XFS and a simple, healthy, unencrypted single-partition ZFS pool with one filesystem. No forced imports, repair, LUKS, LVM, split devices, degraded arrays or selection of child datasets. Only recognised partition types are listed. The service should be used with backed-up data. On ejection the helper flushes open files, unmounts the guest filesystem and exports ZFS before reporting success. The controller also waits for the VM to stop. A partition being unmounted alone does not guarantee that sibling partitions are safe to disconnect.
+
+
+The FUSE-T host builds with src/build.sh. The 1.2.0 image tests cover ext2, ext3, ext4, Btrfs, XFS and a single-partition ZFS pool. See BUILD.md for the connection policy tests.

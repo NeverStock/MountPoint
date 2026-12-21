@@ -1,0 +1,32 @@
+# Changes
+
+## 1.2.3 beta
+
+- Show MountPoint in the window title and show only the version number in the footer.
+- Localize the interface, setup, permission prompts and installer in 16 languages.
+- Resolve regional language preferences and Chinese scripts in macOS order.
+- Keep the service registration used by the local 1.2.2 migration build.
+
+## 1.2.2 beta
+
+- Added a standalone Homebrew tap generator, a local source build and an installer launcher. Homebrew verifies the pinned input archive and dependency checksums.
+- Added package verification and a matching-build check before removal. Homebrew does not register or modify the privileged helper directly.
+- Normalized the UI test fixture root for macOS temporary directories while preserving symlink rejection for real data.
+- Added English and Russian Homebrew instructions.
+
+## 1.2.1 beta
+
+- MountPoint now opens the verified FUSE-T application after FSKit approval during interactive setup if the current account has no FUSE-T container.
+- The assistant waits up to five seconds for the container and offers a retry if initialization fails. If macOS prevents automatic folder creation, a system dialog lets the user confirm the exact socket folder. Existing folders use the selection dialog.
+- Kept existing setup preferences. An existing FUSE-T session stays open. File system extension approval remains under the user's control.
+- Added localized recovery instructions and tests for the companion signature, folder checks and first-run decisions.
+
+## 1.2.0 beta
+
+- Added a macOS installer and matching removal package for Apple silicon.
+- Moved account binding to installation time and retained separate signature checks for the NTFS and Linux clients.
+- Added the signed FSKit component for new installations, checks for existing versions and a localized first-run assistant.
+- Added menu actions for setup, updates and removal. The default connection mode on new installations is manual.
+- Added package tests, source build automation and GitHub Actions configuration.
+
+See the [release checklist](docs/RELEASE.md) for remaining validation.

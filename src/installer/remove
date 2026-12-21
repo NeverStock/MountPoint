@@ -1,0 +1,14 @@
+if launchctl print "system/$job.v122" >/dev/null 2>&1; then fail "Use Prepare for removal in MountPoint first."; fi
+if launchctl print "system/$job" >/dev/null 2>&1; then fail 'Use Prepare for removal in MountPoint first.'; fi
+# Only this exact payload. Leave the shared FSKit module and user data alone.
+trusted "$account" 600 && trusted "$helper" 755 || fail 'Missing account or helper.'
+[ "$(shasum -a 256 "$helper" | cut -d' ' -f1)" = '@HASH@' ] || fail 'Use the matching removal package.'
+codesign --verify --deep --strict -R='cdhash H"@APPHASH@"' "$app" || fail 'Application has changed.'
+idle
+# Move out of the admin-writable Applications directory before final validation.
+stage=$(mktemp -d "$dir/.mountpoint-removal.XXXXXXXX")
+mv "$app" "$stage/MountPoint.app"
+[ ! -L "$stage/MountPoint.app" ] && codesign --verify --deep --strict -R='cdhash H"@APPHASH@"' "$stage/MountPoint.app" || fail "Unexpected app moved to $stage. Inspect manually."
+rm "$account" "$helper"
+rm -rf "$stage/MountPoint.app"
+rmdir "$stage"

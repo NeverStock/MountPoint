@@ -1,0 +1,21 @@
+# This file is injected only into the isolated test initramfs.
+if grep -qw mp_fixture /proc/cmdline; then
+    set -e
+    case "$(cat /proc/cmdline)" in
+        *fixture=btrfs*) mkfs.btrfs -L MPTest /dev/vda ;;
+        *fixture=xfs*) mkfs.xfs -L MPTest /dev/vda ;;
+        *fixture=zfs*)
+            unpack_zfs
+            insmod /lib/modules/spl.ko
+            insmod /lib/modules/zfs.ko zfs_arc_max=67108864
+            zpool create -o cachefile=none -m none MPTest /dev/vda
+            zpool export MPTest
+            ;;
+        *fixture=ext[234]*) fs=$(sed -r 's/.*fixture=(ext[234]).*/\1/' /proc/cmdline); mke2fs -q -t "$fs" -L MPTest /dev/vda ;;
+        *) exit 1 ;;
+    esac
+    sync
+    /sbin/blkid -p /dev/vda
+    echo FIXTURE_READY
+    exit 0
+fi

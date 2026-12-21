@@ -1,0 +1,77 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+/bin/busybox.static --install -s /bin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+exec </dev/hvc0 >/dev/hvc0 2>&1
+trap 'poweroff -f' EXIT
+cd /lib/modules
+for m in virtio_blk rng-core virtio-rng vsock vmw_vsock_virtio_transport_common vmw_vsock_virtio_transport; do insmod "$m.ko" || exit 1; done
+cd /
+unpack_zfs() {
+    for module in spl zfs; do
+        zcat "/lib/modules/$module.ko.gz" > "/lib/modules/$module.ko"
+        rm "/lib/modules/$module.ko.gz"
+    done
+}
+# TEST_ONLY
+set -e
+load() {
+    for m in "$@"; do insmod /lib/modules/"$m".ko; done
+}
+mode=ro
+if grep -qw mp_write /proc/cmdline; then mode=rw; fi
+flags="$mode,nodev,nosuid,noexec,noatime"
+[ -b /dev/vda ]
+fs=$(/sbin/blkid -p -s TYPE -o value /dev/vda)
+case "$fs" in
+    ext2|ext3|ext4)
+        load crc16 mbcache jbd2 ext4
+        [ "$mode" = rw ] || flags="$flags,noload"
+        mount -t ext4 -o "$flags" /dev/vda /mnt
+        ;;
+    btrfs)
+        load xor raid6_pq libblake2b btrfs
+        # Number of devices in the Btrfs superblock. Never open a degraded set.
+        [ "$(od -An -tu8 -j 65672 -N 8 /dev/vda | tr -d ' ')" = 1 ]
+        [ "$mode" = rw ] || flags="$flags,rescue=nologreplay"
+        mount -t btrfs -o "$flags" /dev/vda /mnt
+        ;;
+    xfs)
+        load xfs
+        [ "$mode" = rw ] || flags="$flags,norecovery"
+        mount -t xfs -o "$flags" /dev/vda /mnt
+        ;;
+    zfs_member)
+        unpack_zfs
+        load spl
+        insmod /lib/modules/zfs.ko zfs_arc_max=67108864
+        id=$(/sbin/blkid -p -s UUID -o value /dev/vda)
+        case "$id" in ''|*[!0-9]*) exit 1;; esac
+        # Inspect the pool while read-only. No force, recovery or pool upgrades.
+        zpool import -d /dev/vda -N -o readonly=on -o cachefile=none "$id"
+        pool=$(zpool list -H -o name)
+        case "$pool" in ''|-*|*[!0-9a-zA-Z_.-]*) exit 1;; esac
+        [ "$(zpool list -H -o health "$pool")" = ONLINE ]
+        [ "$(zfs list -H -r -o name "$pool")" = "$pool" ]
+        [ "$(zfs get -H -o value encryption "$pool")" = off ]
+        if [ "$mode" = rw ]; then
+            zpool export "$pool"
+            zpool import -d /dev/vda -N -o cachefile=none "$id"
+        fi
+        /sbin/mount.zfs "$pool" /mnt -o "$flags,zfsutil"
+        fs=zfs
+        ;;
+    *) exit 1 ;;
+esac
+grep -q " /mnt .* $mode," /proc/mounts
+echo "MOUNTED $fs $mode"
+rc=0
+/bin/fileserver "$fs" || rc=1
+sync
+umount /mnt
+if [ "$fs" = zfs ]; then zpool export "$pool"; fi
+sync
+[ "$rc" = 0 ]
+echo MP_CLEAN

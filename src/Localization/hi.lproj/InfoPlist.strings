@@ -1,0 +1,2 @@
+"NSRemovableVolumesUsageDescription" = "चुनी हुई ड्राइव पर फ़ाइलें पढ़ने और लिखने के लिए MountPoint को ऐक्सेस चाहिए।";
+"NSNetworkVolumesUsageDescription" = "macOS स्थानीय MountPoint वॉल्यूम को नेटवर्क वॉल्यूम मानता है। फ़ाइलें सिर्फ़ इसी Mac पर प्रोसेस होती हैं।";

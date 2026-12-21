@@ -1,0 +1,51 @@
+# Generated from the MountPoint sources by scripts/make-tap.py.
+class Mountpoint < Formula
+  desc "Build the native MountPoint filesystem app and its macOS installers"
+  homepage "https://github.com/@OWNER@/homebrew-mountpoint"
+  url "file://#{File.expand_path("../Source/@ARCHIVE@", __dir__)}"
+  version "@VERSION@"
+  sha256 "@SOURCE_SHA@"
+  license "GPL-2.0-or-later"
+
+  depends_on arch: :arm64
+  depends_on macos: :tahoe
+
+@RESOURCES@
+
+  def install
+    inputs = buildpath/"verified-inputs"
+    inputs.mkpath
+    resources.each do |r|
+      filename = r.name == "fuse-t" ? "fuse-t.pkg" : File.basename(r.url)
+      cp r.cached_download, inputs/filename
+    end
+
+    # Use Apple's toolchain and keep compiler caches inside the build tree.
+    ENV["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
+    ENV["CLANG_MODULE_CACHE_PATH"] = (buildpath/".modules").to_s
+    ENV["SWIFT_MODULECACHE_PATH"] = (buildpath/".modules").to_s
+    ENV["ZIG_GLOBAL_CACHE_DIR"] = (buildpath/".zig-global").to_s
+    ENV["ZIG_LOCAL_CACHE_DIR"] = (buildpath/".zig-local").to_s
+    system "/bin/bash", "scripts/build.sh", "--homebrew", inputs
+    libexec.install Dir["out/artifacts/*.pkg"], "out/artifacts/SHA256SUMS"
+    libexec.install "packaging/brew/mountpoint-setup", "out/package-identities"
+    bin.write_exec_script libexec/"mountpoint-setup"
+    system libexec/"mountpoint-setup", "verify"
+  end
+
+  def caveats
+    <<~EOS
+      Run mountpoint-setup install to open macOS Installer.
+      Local build for Apple silicon. No Developer ID or notarization.
+      Complete setup in /Applications/MountPoint.app. Review FSKit permissions.
+      Before upgrading, select Prepare for update in the MountPoint menu.
+      Before uninstalling this formula, run mountpoint-setup remove and
+      finish the macOS removal process. Homebrew only manages the build.
+    EOS
+  end
+
+  test do
+    assert_equal "MountPoint #{version}", shell_output("#{bin}/mountpoint-setup --version").strip
+    assert_match "packages verified", shell_output("#{bin}/mountpoint-setup verify")
+  end
+end

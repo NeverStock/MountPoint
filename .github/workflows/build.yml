@@ -1,0 +1,33 @@
+name: macOS source build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'build/**'
+      - 'scripts/**'
+      - 'packaging/brew/**'
+      - '.github/**'
+      - 'docs/**'
+      - '*.md'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Check sources, local links, vendored files and Homebrew checksums
+        run: |
+          python3 scripts/make-tap.py "$RUNNER_TEMP/homebrew-mountpoint" --owner "$GITHUB_REPOSITORY_OWNER"
+          cd "$RUNNER_TEMP/homebrew-mountpoint"
+          ruby -c Formula/mountpoint.rb
+          shasum -a 256 -c SHA256SUMS
+      - name: Build and test without installing or publishing
+        run: bash scripts/build.sh

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>MountPoint</string>
+<key>CFBundleDisplayName</key><string>MountPoint</string>
+<key>CFBundleExecutable</key><string>MountPoint</string>
+<key>CFBundleIconFile</key><string>Bridge.icns</string>
+<key>CFBundleIdentifier</key><string>local.mountpoint.mac</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleLocalizations</key>
+<array>
+    <string>de</string>
+    <string>en</string>
+    <string>es</string>
+    <string>fr</string>
+    <string>it</string>
+    <string>pl</string>
+    <string>pt</string>
+    <string>tr</string>
+    <string>ru</string>
+    <string>uk</string>
+    <string>hy</string>
+    <string>hi</string>
+    <string>zh-Hans</string>
+    <string>zh-Hant</string>
+    <string>ja</string>
+    <string>ko</string>
+</array>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleShortVersionString</key><string>1.2.3</string>
+<key>CFBundleVersion</key><string>124</string>
+<key>LSUIElement</key><true/>
+<key>LSMultipleInstancesProhibited</key><true/>
+<key>LSMinimumSystemVersion</key><string>26.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSRemovableVolumesUsageDescription</key><string>MountPoint needs access to read and write files on the selected drive.</string>
+<key>NSNetworkVolumesUsageDescription</key><string>macOS treats the local MountPoint volume as a network volume. Files are processed only on this Mac.</string>
+<key>NSHumanReadableCopyright</key><string>MountPoint GPL v2+ NTFS-3G + OpenMacFUSE + FUSE-T FSKit + Linux + OpenZFS</string>
+</dict></plist>

@@ -1,0 +1,2 @@
+"NSRemovableVolumesUsageDescription" = "MountPoint potrzebuje dostępu do odczytu i zapisu plików na wybranym dysku.";
+"NSNetworkVolumesUsageDescription" = "macOS traktuje lokalny wolumin MountPoint jak wolumin sieciowy. Pliki są przetwarzane wyłącznie na tym Macu.";
