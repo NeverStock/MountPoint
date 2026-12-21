@@ -1,0 +1,93 @@
+name: Homebrew retry
+on:
+  # The timer covers delayed events. An active run is always left alone.
+  workflow_run:
+    workflows: ["Homebrew installation"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '6,16,26,36,46,56 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: homebrew-retry-50875776203
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    name: Check macOS availability
+    if: >-
+      github.repository_id == '1505683412' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.workflow_id == 462532701)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+    steps:
+      # Never check out a branch, execute artifacts or accept external inputs.
+      - name: Inspect the current attempt and retry only a capacity failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo=repos/NeverStock/MountPoint
+          workflow="$repo/actions/workflows/462532701"
+          note() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          finish() {
+            note "$1"
+            gh api -X PUT "$repo/actions/workflows/homebrew-retry.yml/disable"
+            exit "$2"
+          }
+          id=$(gh api "$workflow/runs?branch=main&per_page=1" --jq '.workflow_runs[0].id')
+          [[ $id =~ ^[0-9]+$ ]]
+          target="$repo/actions/runs/$id"
+          run=$(gh api "$target")
+          jq -e --arg head "$GITHUB_SHA" '.workflow_id == 462532701 and
+            .event == "workflow_dispatch" and .head_branch == "main" and
+            ((.id == 50875776203 and .head_sha == "9481b07adae69941dc0d9cebb46c14b8a2e5d259") or
+             (.id > 50875776203 and .head_sha == $head and .actor.login == "github-actions[bot]"))' <<<"$run" >/dev/null ||
+            finish "Stopped. Unexpected workflow or source revision." 1
+          attempt=$(jq -r .run_attempt <<<"$run")
+          status=$(jq -r .status <<<"$run")
+          note "[Homebrew installation, attempt $attempt](https://github.com/NeverStock/MountPoint/actions/runs/$id/attempts/$attempt) is $status."
+          [[ $status == completed ]] || exit 0
+          result=$(jq -r .conclusion <<<"$run")
+          if [[ $result == success ]]; then finish "Homebrew installation passed." 0; fi
+          if [[ $result != failure ]]; then finish "Stopped with conclusion $result." 1; fi
+
+          jobs=$(gh api "$target/attempts/$attempt/jobs")
+          jq -e '.total_count == 1 and (.jobs | length) == 1 and
+            (.jobs[0] | .name == "install" and .labels == ["macos-26"] and
+              .status == "completed" and (.conclusion == "cancelled" or .conclusion == "failure") and
+              (.runner_id // 0) == 0 and (.runner_name // "") == "" and .steps == [])' <<<"$jobs" >/dev/null ||
+            finish "Stopped. The job received a runner or failed for another reason." 1
+          job=$(jq -r '.jobs[0].id' <<<"$jobs")
+          annotations=$(gh api "$repo/check-runs/$job/annotations")
+          jq -e 'any(.[]; .message | contains("The job was not acquired by Runner of type hosted"))' <<<"$annotations" >/dev/null ||
+            finish "Stopped. GitHub did not confirm a runner allocation failure." 1
+
+          tag=$(gh api "$repo/git/ref/tags/v1.2.3" --jq .object.sha)
+          tap=$(git ls-remote --exit-code --refs https://github.com/NeverStock/homebrew-mountpoint.git refs/heads/main | cut -f1)
+          [[ $tag == 578c869635c17be327b4fcc977edf78c8eaf2b6d && $tap == dccf42439a17d5f3c83d84834f7fdf5c1e711c69 ]] ||
+            finish "Stopped. The tag or the Homebrew formula changed." 1
+          active=$(gh api --paginate "$repo/actions/workflows/462532701/runs?per_page=100" \
+            --jq '.workflow_runs[] | select(.status != "completed") | .id')
+          if [[ -n $active ]]; then note "Another installation is pending."; exit 0; fi
+          current=$(gh api "$target")
+          jq -e --argjson n "$attempt" '.status == "completed" and .conclusion == "failure" and .run_attempt == $n' <<<"$current" >/dev/null || exit 0
+          # Dispatch a new run instead of depending on GitHub's per-run retry limit.
+          # Only allow the reviewed source plus this one controller file.
+          head=$(gh api "$repo/commits/main")
+          jq -e --arg head "$GITHUB_SHA" '.sha == $head and
+            [.parents[].sha] == ["9481b07adae69941dc0d9cebb46c14b8a2e5d259"] and
+            [.files[].filename] == [".github/workflows/homebrew-retry.yml"]' <<<"$head" >/dev/null ||
+            finish "Stopped. Main changed since monitoring started." 1
+          latest=$(gh api "$workflow/runs?branch=main&per_page=1" --jq '.workflow_runs[0].id')
+          [[ $id == "$latest" ]] || exit 0
+          gh api -X POST "$workflow/dispatches" -f ref=main
+          note "Requested another installation of the same release."
