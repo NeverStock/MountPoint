@@ -4,7 +4,7 @@ MountPoint builds on Apple silicon with macOS 26 or newer. The public distributi
 
 ## Check a source snapshot
 
-Run **python3 scripts/check-source.py** at the root of a reviewed Git checkout. It checks the files in the index, local documentation links and the contents and checksums of the two vendor archives. The README examples for the first publication use the same owner as the generated tap. Replace the account marker in the two project READMEs before generating the final archive. Keep the template tokens in the tap generator inputs.
+Run **python3 scripts/check-source.py** at the root of a reviewed Git checkout. It checks the files in the index, local documentation links and the contents and checksums of the two vendor archives. The README examples for the first publication use the same owner as the generated tap. Replace the account marker in the project README and release notes before generating the final archive. Keep the template tokens in the tap generator inputs.
 
 ## Prepare a release locally
 

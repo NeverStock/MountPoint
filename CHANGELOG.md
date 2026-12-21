@@ -12,7 +12,7 @@
 - Added a standalone Homebrew tap generator, a local source build and an installer launcher. Homebrew verifies the pinned input archive and dependency checksums.
 - Added package verification and a matching-build check before removal. Homebrew does not register or modify the privileged helper directly.
 - Normalized the UI test fixture root for macOS temporary directories while preserving symlink rejection for real data.
-- Added English and Russian Homebrew instructions.
+- Added Homebrew installation instructions.
 
 ## 1.2.1 beta
 

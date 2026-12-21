@@ -87,7 +87,7 @@ def main():
     write_zip(archive, version, paths)
     sha = hashlib.sha256(archive.read_bytes()).hexdigest()
     fields = {'OWNER':args.owner,'VERSION':version,'ARCHIVE':archive.name,'SOURCE_SHA':sha,'RESOURCES':resources()}
-    for template, target in [('formula.rb.in','Formula/mountpoint.rb'),('README.md.in','README.md'),('README.ru.md.in','README.ru.md')]:
+    for template, target in [('formula.rb.in','Formula/mountpoint.rb'),('README.md.in','README.md')]:
         s = (BREW/template).read_text()
         for key, val in fields.items():
             s = s.replace('@'+key+'@', val)

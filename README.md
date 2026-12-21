@@ -2,7 +2,7 @@
 
 # MountPoint
 
-[Русский](README.ru.md) | [Build](BUILD.md) | [Security](SECURITY.md) | [Changelog](CHANGELOG.md)
+[Build](BUILD.md) | [Security](SECURITY.md) | [Changelog](CHANGELOG.md)
 
 Use NTFS, ext2/3/4, Btrfs, XFS and ZFS drives in Finder. Choose a default connection mode, override it per volume and eject from Finder. New installations start in manual mode.
 

@@ -55,21 +55,20 @@ def prepare(stage, owner):
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise SystemExit("Unexpected version number")
     notes = source / "docs" / (version + ".md")
-    for file in (source / "README.md", source / "README.ru.md", notes):
+    for file in (source / "README.md", notes):
         original = file.read_text()
         if "OWNER/" not in original:
             raise SystemExit("Run from the publication template with account markers")
         text = original.replace("OWNER/", owner + "/")
         if owner != "OWNER":
             text = re.sub(r" If the account is still a placeholder, [^\n]+\n", "\n", text)
-            text = re.sub(r" Если вместо имени владельца видите шаблон, [^\n]+\n", "\n", text)
         file.write_text(text)
 
     ref = commit(source, snapshot, "Prepare MountPoint " + version + " source preview")
     run(source, sys.executable, "scripts/make-tap.py", str(tap), "--owner", owner)
     name = "MountPoint-" + version + "-source.zip"
     archive = tap / "Source" / name
-    expected = {"README.md", "README.ru.md", "Formula/mountpoint.rb", "LICENSE",
+    expected = {"README.md", "Formula/mountpoint.rb", "LICENSE",
                 "SHA256SUMS", "Source/" + name}
     run(tap, "ruby", "-c", "Formula/mountpoint.rb")
     run(tap, "shasum", "-a", "256", "-c", "SHA256SUMS")
