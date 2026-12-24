@@ -6,7 +6,7 @@ import AppKit
 import Combine
 import ServiceManagement
 
-let appVersion = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "1.2.4"
+let appVersion = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "1.3.0"
 #if !BRIDGE_PANEL
 final class Session: ObservableObject {
     @Published var disks:[Disk] = []
@@ -26,6 +26,11 @@ final class Session: ObservableObject {
     var error: String { issue?.text ?? "" }
     var scanIssue: String { scanFailure?.text ?? "" }
     var remoteDialog = false
+    @Published var installingUpdate=false
+    @Published var checkingRelease=false
+    @Published var newVersion:String?
+    var onCheckRelease:(()->Void)?
+    func checkRelease() {onCheckRelease?()}
     @Published var confirmation:Disk?
     @Published var promptOnly=false
     @Published var configuring=false
@@ -235,7 +240,7 @@ final class Session: ObservableObject {
             guard rule.eligible(disks)==proposed,
                   readOnly == (policy.mode(for:proposed,in:disks) == .readOnly) else {return}
         }
-        guard !busy, !refreshing, proposed==device else { return }
+        guard !installingUpdate, !busy, !refreshing, proposed==device else { return }
         guard readOnly ? proposed.foreign : proposed.hasWriteAccess else {return}
         var chosen = proposed
         chosen.readOnly=readOnly
@@ -337,6 +342,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private weak var freeItem: NSMenuItem?
     private var observer: AnyCancellable?
     var settingUp=false
+    let updates=UpdateMonitor()
     private var startedAsLoginItem = false
     func applicationWillFinishLaunching(_ notification: Notification) {
         let event = NSAppleEventManager.shared().currentAppleEvent
@@ -344,6 +350,8 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             event?.paramDescriptor(forKeyword:AEKeyword(keyAELaunchedAsLogInItem)) != nil
     }
     func applicationDidFinishLaunching(_ notification:Notification) {
+        model.onCheckRelease={ [weak self] in self?.manualReleaseCheck() }
+        scheduleReleaseCheck()
         status = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
         let menu = NSMenu()
         menu.delegate=self
@@ -441,6 +449,15 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.submenu=languages
         menu.addItem(item)
         menu.addItem(.separator())
+        if model.installingUpdate {
+            add(tr(.updateProgress))
+        } else if updates.checking {
+            add(tr(.updateChecking))
+        } else if !settingUp {
+            add(model.newVersion.map{tr(.updateAvailable,$0)} ?? tr(.checkUpdates),#selector(manualReleaseCheck))
+        }
+        add(tr(.autoUpdates),#selector(toggleReleaseChecks),checked:updates.preferences.enabled)
+        menu.addItem(.separator())
         add(tr(.quit),#selector(quit))
     }
     @objc func chooseLanguage(_ sender:NSMenuItem) {
@@ -452,6 +469,9 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard !settingUp else {return}
         model.refreshLogin()
         panel.present()
+        if updates.deferredOffer != nil {
+            DispatchQueue.main.async { [weak self] in self?.presentDeferredOffer() }
+        }
         if !model.busy && !model.refreshInProgress {model.refresh(silent:true)}
     }
     @objc func selectStartup(_ sender:NSMenuItem) {
@@ -468,6 +488,10 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func applicationDidBecomeActive(_ notification:Notification) { model.refreshLogin() }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if model.installingUpdate {
+            updates.progress?.window.makeKeyAndOrderFront(nil)
+            return .terminateCancel
+        }
         if model.busy {
             show()
             let alert=NSAlert()
@@ -862,7 +886,16 @@ struct Dashboard:View {
         }.controlSize(.large).fixedSize()
     }
     private var version:some View {
-        Text(verbatim:appVersion).font(.caption).foregroundStyle(.secondary).fixedSize()
+        Button {model.checkRelease()} label: {
+            HStack(spacing:4) {
+                Text(verbatim:appVersion)
+                Image(systemName:model.newVersion == nil ? "arrow.triangle.2.circlepath" : "arrow.down.circle.fill")
+            }
+        }.buttonStyle(.plain).font(.caption)
+        .foregroundStyle(model.newVersion == nil ? Color.secondary:Color.accentColor)
+        .help(model.newVersion.map{tr(.updateAvailable,$0)} ?? tr(model.checkingRelease ? .updateChecking:.checkUpdates))
+        .accessibilityLabel(tr(.checkUpdates)+" "+appVersion)
+        .disabled(model.installingUpdate).fixedSize()
     }
     var body:some View {
         VStack(alignment:.leading,spacing:0) {
@@ -879,6 +912,7 @@ struct Dashboard:View {
         }
         .frame(width:Self.width)
         .background(Color(nsColor:.windowBackgroundColor))
+        .disabled(model.installingUpdate)
         .id(model.language)
         .sheet(isPresented:$model.configuring) { ExceptionsPanel(model:model) }
         .alert(tr(.enableTitle,model.confirmation?.title ?? ""),isPresented:Binding(get:{model.confirmation != nil},set:{if !$0 {model.confirmation=nil}}),presenting:model.confirmation) { disk in

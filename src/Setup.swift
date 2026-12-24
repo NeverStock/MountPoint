@@ -228,6 +228,7 @@ enum Setup {
         settingUp=false
         model.remoteDialog=false
         model.listen()
+        scheduleReleaseCheck()
         show()
     }
     private func checkSetup() {

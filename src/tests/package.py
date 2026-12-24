@@ -136,7 +136,7 @@ with tempfile.TemporaryDirectory(prefix='MP-Package-',dir='/private/tmp') as tmp
     setup=(P(__file__).resolve().parents[1]/'Setup.swift').read_text()
     rule=re.search(r'static let hostRule = #"(.*?)"#',setup)[1]
     verify(ft,rule)
-    assert plistlib.loads((app/'Contents/Info.plist').read_bytes())['CFBundleShortVersionString']=='1.2.4'
+    assert plistlib.loads((app/'Contents/Info.plist').read_bytes())['CFBundleShortVersionString']=='1.3.0'
     for name in ('BridgeEngine','LinuxVolume'):
         assert cdh(app/'Contents/Helpers'/name) in job.read_bytes(),name
     for path in [src/'main.pkg/Scripts/postinstall',rem/'remove.pkg/Scripts/postinstall']:

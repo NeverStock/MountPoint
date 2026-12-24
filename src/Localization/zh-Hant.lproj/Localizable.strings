@@ -153,3 +153,17 @@
 "setupCreate" = "建立";
 "setupCreateFolder" = "MountPoint 需要在 6DY7Z4SVDZ.org.fuset.fskit-srv 中建立名為「s」的檔案夾來連接 FUSE-T。請保留名稱和位置，點按「建立」。";
 "setupFolderName" = "檔案夾名稱";
+"checkUpdates" = "檢查更新…";
+"autoUpdates" = "每天檢查更新";
+"updateChecking" = "正在檢查更新…";
+"updateCurrent" = "MountPoint 已是最新版本。";
+"updateAvailable" = "MountPoint %1$@ 現已推出";
+"updateFailed" = "無法在 GitHub 上檢查更新。請稍後再試。";
+"releasePage" = "在 GitHub 上檢視";
+"updateNow" = "透過 Homebrew 更新";
+"updateSource" = "請在 GitHub 發行頁面查看安裝說明。";
+"updateNote" = "Homebrew 將下載並編譯更新。請保留目前版本的移除程式。安裝前需另行確認。";
+"updateProgress" = "Homebrew 正在編譯更新…";
+"updateBuildError" = "無法準備更新。請檢查 Homebrew 並參閱 GitHub 上的說明。";
+"updateReady" = "更新已就緒。要取消註冊磁碟服務並結束 MountPoint 以開啟安裝程式嗎？";
+"updateEject" = "請先退出磁碟再更新。";

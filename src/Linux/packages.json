@@ -13,11 +13,11 @@
     "f50d7166f7f56cb43d007b02abc87bc5bc2e3ebe",
     "https://btrfs.wiki.kernel.org"
   ],
-  "busybox-static-1.38.0-r9.apk": [
-    "f8bb13c6250b78d96be79ec5447fda1ef732513ea6ff6ce1a4a2d0938372e8bc",
+  "busybox-static-1.38.0-r13.apk": [
+    "7b67f19e3bda637873475a1e7073c6f5e380ec34e12065865c58b9e308afdbcb",
     "GPL-2.0-only",
     "busybox",
-    "670c4c332e98ff2e88db95867c088c82161d1cf5",
+    "4d62dac8d4f41291a4424ce7bc29773a53d72336",
     "https://busybox.net/"
   ],
   "e2fsprogs-1.47.4-r0.apk": [
@@ -34,11 +34,11 @@
     "8683a6972cb245fbbdb535dad6435a9930bb9374",
     "https://e2fsprogs.sourceforge.net/"
   ],
-  "eudev-libs-3.2.15-r0.apk": [
-    "1dd68ce7699df3b60fe65f756ddef50433ae17da88dcd41c793b4836439d1218",
+  "eudev-libs-3.2.15-r1.apk": [
+    "db268daadcd30475e68d51360d1a77be58148eecbcf40fd698cbc2eac385061c",
     "GPL-2.0-or-later",
     "eudev",
-    "50f78b50bb5575d7307b7c812e3b78115bca2580",
+    "0a6c89a0bf3ff60d301007f1ad7366d985da3283",
     "https://github.com/eudev-project/eudev"
   ],
   "inih-62-r0.apk": [
@@ -55,11 +55,11 @@
     "8bac74716d06c84627ab02d101fd9d2bafd0a34c",
     "https://people.redhat.com/~dhowells/keyutils/"
   ],
-  "krb5-libs-1.22.4-r0.apk": [
-    "65c2a97d0da2db4e429127b634a99e7b2c5145d8cbb6f5fc62ba0e4288bcf799",
+  "krb5-libs-1.22.5-r0.apk": [
+    "cd05d0c7b30814471f604e57a1beeec1a15a6021e078e670d30aef75550b340f",
     "MIT",
     "krb5",
-    "845d5e7140046f2a47c699b79e8d98b3983c9dce",
+    "e3d2f63c085ac86c72f0f80c87e133f0145a768b",
     "https://web.mit.edu/kerberos/www/"
   ],
   "libblkid-2.42.4-r3.apk": [
@@ -125,11 +125,11 @@
     "84a227baf001b6e0208e3352b294e4d7a40e93de",
     "https://github.com/latchset/libverto"
   ],
-  "linux-virt-7.3.9-r0.apk": [
-    "252f96d434c05945501f4b55ede97b0160030dbd8ce9f177bfb5cf4fb1d2b8a5",
+  "linux-virt-7.3.11-r0.apk": [
+    "4562d3208109d16b778cc01842be2c3372d4b7a9d57c34b410e130fd27ac74ee",
     "GPL-2.0-only",
     "linux-lts",
-    "2d07ba48bf5c9436a4dec53ea5cd9b8cbab4c859",
+    "c1bda537b33a8f4793b144f6ddb699f91b7ce373",
     "https://www.kernel.org"
   ],
   "lzo-2.10-r5.apk": [
@@ -174,11 +174,11 @@
     "c3fba9b25d5533b678a618f32f0b8754b12942ef",
     "https://openzfs.org"
   ],
-  "zfs-virt-7.3.9-r0.apk": [
-    "7ee37d7ee08ba57fe3a3bd564358d1377188605df5905c221cbc9d7d47046e1b",
+  "zfs-virt-7.3.11-r0.apk": [
+    "811b3392da6e942c67ded1510e274e7840996d2f29550dd62d5d30592a060d22",
     "CDDL-1.0",
     "zfs-lts",
-    "a02a0755101d54e97c2fd15b73fa85e62a500af3",
+    "700a0ba7eaf5edefa16a16714901458dd9b586dd",
     "https://openzfs.org"
   ],
   "zlib-1.4-r0.apk": [

@@ -153,3 +153,17 @@
 "setupCreate" = "作成";
 "setupCreateFolder" = "FUSE-T への接続には 6DY7Z4SVDZ.org.fuset.fskit-srv 内に「s」フォルダが必要です。名前と場所を変えずに「作成」をクリックしてください。";
 "setupFolderName" = "フォルダ名";
+"checkUpdates" = "アップデートを確認…";
+"autoUpdates" = "毎日アップデートを確認";
+"updateChecking" = "アップデートを確認中…";
+"updateCurrent" = "MountPoint は最新です。";
+"updateAvailable" = "MountPoint %1$@ が利用できます";
+"updateFailed" = "GitHub でアップデートを確認できませんでした。しばらくしてからやり直してください。";
+"releasePage" = "GitHub で表示";
+"updateNow" = "Homebrew で更新";
+"updateSource" = "GitHub のリリースページでインストール手順を確認してください。";
+"updateNote" = "Homebrew がアップデートをダウンロードしてビルドします。現在のアンインストーラを保管してください。インストール時に別途確認が必要です。";
+"updateProgress" = "Homebrew でアップデートをビルド中…";
+"updateBuildError" = "アップデートを準備できませんでした。Homebrew と GitHub の手順を確認してください。";
+"updateReady" = "アップデートの準備ができました。ディスクサービスの登録を解除し、MountPoint を終了してインストーラを開きますか？";
+"updateEject" = "更新する前にドライブを取り出してください。";

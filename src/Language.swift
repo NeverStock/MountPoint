@@ -143,6 +143,8 @@ struct Failure: LocalizedError {
 enum Phrase: String, Codable, CaseIterable {
     case setupFolderName, setupCreateFolder, setupCreate, setupBootstrap, setupUpdate, setupUpdateNote, setupNext, setupExtension, setupTitle, setupSocket, setupService, setupApprove, setupManual, setupReady, setupNeedsInstall, setupRegister, setupTrouble, setupAccess, setupOffline, setupSkip, setupDisable, setupRemoval, setupDisabled, setupCheck
     case linuxHint, linuxDetail, linuxUnsupported, detached, unmounted
+    case checkUpdates, autoUpdates, updateChecking, updateCurrent, updateAvailable, updateFailed
+    case releasePage, updateNow, updateSource, updateNote, updateProgress, updateBuildError, updateReady, updateEject
     case language, system, how, subtitle, drive, refresh
     case choose, check, enabled, connecting, waiting, manual
     case ejecting, safe, writable, readonly, ejectFinder, free

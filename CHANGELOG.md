@@ -1,5 +1,12 @@
 # Changes
 
+## 1.3.0
+
+- Check for stable GitHub releases daily or on demand. Users can disable scheduled checks.
+- Offer a Homebrew update with a separate installer confirmation or a link to the exact release.
+- Block new drive sessions during the build and require ejection before starting an update.
+- Add update controls in 16 languages and refresh the Alpine package pins.
+
 ## 1.2.4
 
 - Prevent a second read-only copy of an active NTFS volume from appearing in Finder when the Mac unlocks.

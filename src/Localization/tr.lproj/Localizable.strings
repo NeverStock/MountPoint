@@ -153,3 +153,17 @@
 "setupCreate" = "Yarat";
 "setupCreateFolder" = "MountPoint’in FUSE-T’ye bağlanması için 6DY7Z4SVDZ.org.fuset.fskit-srv içinde “s” klasörü gerekir. Adı ve konumu değiştirmeden Yarat’ı tıklayın.";
 "setupFolderName" = "Klasör adı";
+"checkUpdates" = "Güncellemeleri denetle…";
+"autoUpdates" = "Her gün güncellemeleri denetle";
+"updateChecking" = "Güncellemeler denetleniyor…";
+"updateCurrent" = "MountPoint güncel.";
+"updateAvailable" = "MountPoint %1$@ sürümü çıktı";
+"updateFailed" = "GitHub güncellemeleri denetlenemedi. Daha sonra tekrar deneyin.";
+"releasePage" = "GitHub’da görüntüle";
+"updateNow" = "Homebrew ile güncelle";
+"updateSource" = "Kurulum yönergeleri için GitHub’daki sürüm sayfasını açın.";
+"updateNote" = "Homebrew güncellemeyi indirip derleyecek. Mevcut kaldırma paketini saklayın. Kurulumu ayrıca onaylamanız gerekecek.";
+"updateProgress" = "Homebrew güncellemeyi derliyor…";
+"updateBuildError" = "Güncelleme hazırlanamadı. Homebrew’u ve GitHub’daki yönergeleri kontrol edin.";
+"updateReady" = "Güncelleme hazır. Yükleyiciyi açmak için disk servisinin kaydı silinsin ve MountPoint kapatılsın mı?";
+"updateEject" = "Güncellemeden önce diski çıkarın.";

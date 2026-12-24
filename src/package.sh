@@ -20,7 +20,7 @@ chmod -R a+rX,go-w "$app"
 codesign --verify --deep --strict "$app"
 cmp "$job.v122.plist" "$cs/Library/LaunchDaemons/$job.v122.plist"
 version=$(plutil -extract CFBundleShortVersionString raw "$cs/Info.plist")
-[[ $version = 1.2.4 ]]
+[[ $version = 1.3.0 ]]
 label="-$version-arm64-LOCAL"
 sign=(-s - --timestamp=none)
 product=(--resources "$resources")

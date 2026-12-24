@@ -28,6 +28,8 @@ Homebrew downloads the pinned dependencies and compiles MountPoint locally. The 
 
 ## Verify, update or remove
 
+From version 1.3.0, click the version number in MountPoint to check GitHub for updates. Eject your drive before choosing **Update with Homebrew**. The app builds and tests the formula, then asks before quitting and opening macOS Installer. You can also update manually.
+
 - `mountpoint-setup verify` checks the locally generated packages. `mountpoint-setup path` prints the installer and matching uninstaller paths. Save both together outside the Cellar before changing versions.
 - Before an update, eject drives and choose **Prepare for update** in the MountPoint menu. Then use `brew update`, `brew upgrade @OWNER@/mountpoint/mountpoint` and `mountpoint-setup install`. Reopen MountPoint to check approvals. Older development copies in ~/Applications require a separate migration.
 - To remove, eject drives, choose **Prepare for removal**, run `mountpoint-setup remove` and finish the macOS removal process. Only then run `brew uninstall @OWNER@/mountpoint/mountpoint`. Optionally run `brew untap @OWNER@/mountpoint`. Homebrew manages the build and packages. Only the matching removal package removes the system app and helper. The shared FUSE-T component and user settings remain.

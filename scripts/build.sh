@@ -41,6 +41,8 @@ export FT_ROOT="$build/upstream/fuse-t-core.pkg/Payload/Library/Application Supp
 export FT_APP="$build/upstream/fuse-t-fskit.pkg/Payload/Applications/fuse-t.app"
 bash src/build.sh "$build"
 bash src/tests/directory.sh
+swiftc -swift-version 5 -D UPDATE_TEST src/Updates.swift src/tests/UpdatesTest.swift -o "$build/check-updates"
+"$build/check-updates"
 # The normal checkout also exercises AppKit and cross-process policy.
 # Homebrew builds run without a GUI and without privileged operations.
 if [[ ${1:-} != --homebrew ]]; then

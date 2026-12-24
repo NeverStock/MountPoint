@@ -1,12 +1,12 @@
-# MountPoint 1.2.4 release checklist
+# MountPoint 1.3.0 release checklist
 
 The local packages have no Developer ID signature and must stay outside GitHub Releases. The source checkout contains no enrollment record, release credentials or PKG.
 
-For 1.2.4 the [Homebrew formula](HOMEBREW.md) downloads the source ZIP from GitHub Releases. Review its formula, verified resources, clean installation and removal before publication. The checklist for publishing Developer ID installers below is a separate release path.
+For 1.3.0 the [Homebrew formula](HOMEBREW.md) downloads the source ZIP from GitHub Releases. Review its formula, verified resources, clean installation and removal before publication. The checklist for publishing Developer ID installers below is a separate release path.
 
 ## Prepare a source release
 
-Review [the release notes](1.2.4.md) and the [Homebrew instructions](HOMEBREW.md). The public projects are MountPoint for the source and homebrew-mountpoint for the formula. Keep a separate private directory for installers, build logs, test results and previous builds.
+Review [the release notes](1.3.0.md) and the [Homebrew instructions](HOMEBREW.md). The public projects are MountPoint for the source and homebrew-mountpoint for the formula. Keep a separate private directory for installers, build logs, test results and previous builds.
 
 For the first publication only, run the following offline command in a clean project checkout. Substitute the intended account or organization and choose a new directory outside the checkout.
 

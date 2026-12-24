@@ -29,6 +29,7 @@
 - **NTFS support.** Write to NTFS drives through FUSE-T and FSKit. The optional drive service can mount eligible volumes without a password prompt each time.
 - **Linux and ZFS support.** Open ext2, ext3, ext4, Btrfs, XFS and ZFS volumes in an isolated Linux guest that starts on demand. Write support for these formats is experimental.
 - **Menu bar controls.** Close the window while a drive is in use, choose whether to start at login and switch between 16 interface languages.
+- **Updates.** Check GitHub daily or click the version in the window. [Update with Homebrew](docs/guide.md#check-for-updates) or open the release in your browser. You can turn off automatic checks in the menu bar.
 
 ## Get started
 

@@ -153,3 +153,17 @@
 "setupCreate" = "Ստեղծել";
 "setupCreateFolder" = "FUSE-T-ին միանալու համար MountPoint-ին անհրաժեշտ է «s» պանակը 6DY7Z4SVDZ.org.fuset.fskit-srv-ում։ Մի փոխեք անունն ու տեղը և սեղմեք «Ստեղծել»։";
 "setupFolderName" = "Պանակի անունը";
+"checkUpdates" = "Ստուգել թարմացումները…";
+"autoUpdates" = "Ամեն օր ստուգել թարմացումները";
+"updateChecking" = "Թարմացումների ստուգում…";
+"updateCurrent" = "Տեղադրված է MountPoint-ի վերջին տարբերակը։";
+"updateAvailable" = "Հասանելի է MountPoint %1$@ տարբերակը";
+"updateFailed" = "Չհաջողվեց ստուգել թարմացումները GitHub-ում։ Փորձեք ավելի ուշ։";
+"releasePage" = "Բացել GitHub-ում";
+"updateNow" = "Թարմացնել Homebrew-ով";
+"updateSource" = "Տեղադրման հրահանգները GitHub-ի թողարկման էջում են։";
+"updateNote" = "Homebrew-ը կներբեռնի և կհավաքի թարմացումը։ Պահեք ընթացիկ տարբերակի հեռացման փաթեթը։ Տեղադրումը պետք է առանձին հաստատել։";
+"updateProgress" = "Homebrew-ը հավաքում է թարմացումը…";
+"updateBuildError" = "Չհաջողվեց պատրաստել թարմացումը։ Ստուգեք Homebrew-ը և GitHub-ի հրահանգները։";
+"updateReady" = "Թարմացումը պատրաստ է։ Չեղարկե՞լ սկավառակների ծառայության գրանցումը և փակե՞լ MountPoint-ը՝ տեղադրիչը բացելու համար։";
+"updateEject" = "Թարմացումից առաջ հանեք սկավառակը։";

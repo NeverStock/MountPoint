@@ -41,7 +41,8 @@ jobs:
           formula="$GITHUB_REPOSITORY_OWNER/mountpoint/mountpoint"
           if brew help trust >/dev/null 2>&1; then brew trust --formula "$formula"; fi
           brew install "$formula"
-          brew test "$formula"
+          swiftc -swift-version 5 -D UPDATE_TEST src/Updates.swift src/tests/UpdatesTest.swift -o "$RUNNER_TEMP/check-updates"
+          "$RUNNER_TEMP/check-updates" --installed
           mountpoint-setup --version
           mountpoint-setup verify
           mountpoint-setup path > "$RUNNER_TEMP/packages"

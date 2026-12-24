@@ -29,6 +29,16 @@ For Linux and ZFS volumes, start with read-only access. Writes are experimental.
 
 Close open files. Click ⏏ next to the volume in Finder or choose **Eject** in MountPoint. Wait for MountPoint to confirm that you can disconnect the drive. If other volumes on the same device remain mounted, eject those too. If asked to eject the entire drive, use Disk Utility before unplugging it.
 
+## Check for updates
+
+Starting with 1.3.0, MountPoint checks GitHub for stable releases once a day while running. In the menu bar, turn **Check for updates daily** off to disable background requests. You can still click the version in the lower-left corner of the window or choose **Check for Updates**. A blue arrow indicates a newer version. **Later** dismisses the automatic prompt for that release. Check manually to see it again.
+
+1. Back up your files and keep the matching removal package. Eject any active MountPoint volume. Check again if the update was offered while a drive was connected.
+2. Choose **Update with Homebrew** to refresh Homebrew, tap NeverStock/mountpoint and build the formula. This requires the standard Apple silicon Homebrew installation, developer tools, internet access and several gigabytes of free space. MountPoint pauses new connections during the build. If Homebrew requires a trust decision, review the [tap instructions](https://github.com/NeverStock/homebrew-mountpoint) before trying again.
+3. After the package checks succeed, choose **Continue** to unregister the service and quit MountPoint. Finish the installation in macOS Installer. Reopen MountPoint and review the service permissions. Cancelling before **Continue** leaves the running app and service in place. Homebrew may already have built the new packages.
+
+**View on GitHub** opens the release in your browser. Use this option for a [manual build](../BUILD.md) if Homebrew is unavailable or the release lacks a source checksum. If the tap has not caught up with a new release yet, try again later.
+
 ## Update or remove MountPoint
 
 Keep the installer and matching removal package together. For a Homebrew build, run `mountpoint-setup path` and save both packages outside the Homebrew Cellar before upgrading. For a direct build, keep both packages from `out/artifacts`.

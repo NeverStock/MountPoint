@@ -153,3 +153,17 @@
 "setupCreate" = "Criar";
 "setupCreateFolder" = "Para se conectar ao FUSE-T, o MountPoint precisa de uma pasta “s” em 6DY7Z4SVDZ.org.fuset.fskit-srv. Mantenha o nome e o local e clique em Criar.";
 "setupFolderName" = "Nome da pasta";
+"checkUpdates" = "Buscar atualizações…";
+"autoUpdates" = "Buscar atualizações diariamente";
+"updateChecking" = "Buscando atualizações…";
+"updateCurrent" = "O MountPoint está atualizado.";
+"updateAvailable" = "O MountPoint %1$@ está disponível";
+"updateFailed" = "Não foi possível buscar atualizações no GitHub. Tente mais tarde.";
+"releasePage" = "Ver no GitHub";
+"updateNow" = "Atualizar com Homebrew";
+"updateSource" = "Consulte as instruções de instalação na página da versão no GitHub.";
+"updateNote" = "O Homebrew vai baixar e compilar a atualização. Guarde o desinstalador atual. Você deverá confirmar a instalação separadamente.";
+"updateProgress" = "O Homebrew está compilando a atualização…";
+"updateBuildError" = "Não foi possível preparar a atualização. Verifique o Homebrew e as instruções no GitHub.";
+"updateReady" = "A atualização está pronta. Cancelar o registro do serviço de discos e encerrar o MountPoint para abrir o instalador?";
+"updateEject" = "Ejete a unidade antes de atualizar.";

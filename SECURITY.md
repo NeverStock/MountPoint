@@ -1,6 +1,6 @@
 # Access and privacy
 
-MountPoint 1.2.4 is a test build. Keep backups, start with trusted media, and leave the connection policy on Manual for unknown devices. Enabling automatic writes applies to newly discovered eligible drives as well as previously seen ones. Use per-volume exceptions when possible.
+MountPoint 1.3.0 is a test build. Keep backups, start with trusted media, and leave the connection policy on Manual for unknown devices. Enabling automatic writes applies to newly discovered eligible drives as well as previously seen ones. Use per-volume exceptions when possible.
 
 The installer binds the privileged service to the active console account on the destination Mac. The root-owned record contains a UID and directory-service UUID. The service checks the console user, the requester and the signed identity of the appropriate client on access. It accepts supported physical external devices and removable SD cards. Internal system storage, disk images and network drives are excluded from privileged access. Image tests use a separate test build.
 
@@ -9,3 +9,9 @@ The service passes a checked descriptor to the appropriate driver. Account chang
 macOS may classify the local NTFS transport as a network volume. The network volumes permission is broad. The optional service may also require Full Disk Access. The application itself does not require Full Disk Access. The Linux guest has no network interface and no shared host folders.
 
 Report suspected security or data integrity issues privately to the repository maintainer. Use GitHub private vulnerability reporting if available. Do not send private keys, account IDs, disk images, personal filenames or unredacted logs.
+
+## Release checks
+
+The app sends an unauthenticated request to GitHub's latest release endpoint. GitHub receives standard connection metadata, including your IP address. The request does not include volume names, disk identifiers, account details or files. Daily checks are optional. MountPoint stores the last check time and the last version offered in local preferences.
+
+Only an explicit update action starts Homebrew. This refreshes Homebrew and may add the public NeverStock/mountpoint tap. MountPoint checks the tap origin, formula version, archive URL and SHA-256 against the GitHub release before installation or upgrade. Those checks rely on GitHub and the tap maintainer. The resulting packages are built locally and have no Apple notarization. The drive access service does not download updates or install packages.

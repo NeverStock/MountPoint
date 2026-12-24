@@ -153,3 +153,17 @@
 "setupCreate" = "생성";
 "setupCreateFolder" = "MountPoint가 FUSE-T에 연결하려면 6DY7Z4SVDZ.org.fuset.fskit-srv 안에 ‘s’ 폴더가 필요합니다. 이름과 위치를 그대로 두고 생성을 클릭하세요.";
 "setupFolderName" = "폴더 이름";
+"checkUpdates" = "업데이트 확인…";
+"autoUpdates" = "매일 업데이트 확인";
+"updateChecking" = "업데이트 확인 중…";
+"updateCurrent" = "MountPoint가 최신 버전입니다.";
+"updateAvailable" = "MountPoint %1$@ 버전 사용 가능";
+"updateFailed" = "GitHub에서 업데이트를 확인할 수 없습니다. 나중에 다시 시도하세요.";
+"releasePage" = "GitHub에서 보기";
+"updateNow" = "Homebrew로 업데이트";
+"updateSource" = "GitHub 릴리스 페이지에서 설치 방법을 확인하세요.";
+"updateNote" = "Homebrew가 업데이트를 다운로드하고 빌드합니다. 현재 버전의 제거 프로그램을 보관하세요. 설치할 때 별도로 확인해야 합니다.";
+"updateProgress" = "Homebrew에서 업데이트 빌드 중…";
+"updateBuildError" = "업데이트를 준비할 수 없습니다. Homebrew와 GitHub의 안내를 확인하세요.";
+"updateReady" = "업데이트가 준비되었습니다. 디스크 서비스 등록을 해제하고 MountPoint를 종료한 후 설치 프로그램을 열까요?";
+"updateEject" = "업데이트하기 전에 드라이브를 추출하세요.";

@@ -153,3 +153,17 @@
 "setupCreate" = "Create";
 "setupCreateFolder" = "MountPoint needs a folder named “s” in 6DY7Z4SVDZ.org.fuset.fskit-srv to connect to FUSE-T. Keep the name and location and click Create.";
 "setupFolderName" = "Folder name";
+"checkUpdates" = "Check for Updates…";
+"autoUpdates" = "Check for updates daily";
+"updateChecking" = "Checking for updates…";
+"updateCurrent" = "MountPoint is up to date.";
+"updateAvailable" = "MountPoint %1$@ is available";
+"updateFailed" = "Couldn’t check GitHub for updates. Try again later.";
+"releasePage" = "View on GitHub";
+"updateNow" = "Update with Homebrew";
+"updateSource" = "Open the release on GitHub for installation instructions.";
+"updateNote" = "Homebrew will download and build the update. Keep your current uninstaller. You’ll confirm installation separately.";
+"updateProgress" = "Building the update with Homebrew…";
+"updateBuildError" = "Couldn’t prepare the update. Check Homebrew and the installation instructions on GitHub.";
+"updateReady" = "The update is ready. Unregister the drive service and quit MountPoint to open the installer?";
+"updateEject" = "Eject the drive before updating.";

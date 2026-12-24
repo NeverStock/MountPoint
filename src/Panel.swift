@@ -21,6 +21,9 @@ struct PanelState: Codable {
     let finished: Bool
     let detached: Bool
     let policy: MountPolicy
+    let installingUpdate: Bool
+    let checkingRelease: Bool
+    let newVersion: String?
     let loginSelected: Bool
     let loginNotice: Phrase?
     let approvedTokens: Set<String>
@@ -39,6 +42,7 @@ private enum Presentation: Codable {
     case notice(PanelState, String)
 }
 private enum Action: Codable {
+    case checkRelease
     case select(String,String), language(Language), refresh
     case login(Bool), policy(RuleChange)
     case connect(String, Bool, Bool), eject(String), reveal(String)
@@ -116,6 +120,7 @@ extension PanelState {
         self.init(disks:s.disks, selected:s.selected, refreshing:s.refreshing,
                   session:s.session, destination:s.destination, closing:s.closing,
                   ejected:s.ejected, finished:s.finished, detached:s.detached, policy:s.policy,
+                  installingUpdate:s.installingUpdate, checkingRelease:s.checkingRelease, newVersion:s.newVersion,
                   loginSelected:s.loginSelected, loginNotice:s.loginNotice,
                   approvedTokens:s.approvedTokens, noPassword:s.noPassword, freeNow:s.freeNow,
                   language:s.language, error:s.error, scanIssue:s.scanIssue)
@@ -185,6 +190,7 @@ final class PanelHost {
         let m=model
         // Tokens identify the insertion, not just the reusable BSD device name.
         switch action {
+        case .checkRelease: m.checkRelease()
         case .active: m.refreshLogin()
         case .visible(let value): m.setVisible(value)
         case .dialog(let value): m.dialogChanged(value)
@@ -235,6 +241,7 @@ final class DashboardModel: ObservableObject {
         get {state.language}
         set {send(.language(newValue))}
     }
+    func checkRelease() {send(.checkRelease)}
     func refreshButton() {send(.refresh)}
     func changeLogin(_ value:Bool) {send(.login(value))}
     func changePolicy(_ change:RuleChange) {send(.policy(change))}

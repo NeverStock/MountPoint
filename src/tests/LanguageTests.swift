@@ -23,7 +23,7 @@ struct LanguageTests {
         check(Set(dict.keys)==Set(Phrase.allCases.map(\.rawValue)),lang.rawValue+" missing or unknown key")
         let info = try table(lang,"InfoPlist")
         check(Set(info.keys)==["NSNetworkVolumesUsageDescription","NSRemovableVolumesUsageDescription"],"usage keys")
-        let types: [Phrase:Int] = [.used:1,.free:1,.capacity:2,.path:1,.sidebarPath:1,.enableTitle:1,.commandFailed:1,.sessionFailed:1,.conflict:1,.systemError:1]
+        let types: [Phrase:Int] = [.updateAvailable:1,.used:1,.free:1,.capacity:2,.path:1,.sidebarPath:1,.enableTitle:1,.commandFailed:1,.sessionFailed:1,.conflict:1,.systemError:1]
         for (k,v) in dict.merging(info,uniquingKeysWith:{a,_ in a}) {
             check(!v.isEmpty && v==v.trimmingCharacters(in:.whitespacesAndNewlines),"empty or padded "+k)
             check(!v.contains("·") && !v.contains("•") && !v.contains("�"),"punctuation "+k)
@@ -270,6 +270,12 @@ struct LanguageTests {
         let engine=Delegate(model:model)
         check(!model.loginSelected && model.loginNotice==nil && requests.isEmpty,"first launch must be manual")
         let menu=NSMenu()
+        engine.toggleReleaseChecks()
+        engine.menuNeedsUpdate(menu)
+        check(engine.updates.timer == nil && menu.item(withTitle:tr(.autoUpdates))?.state == .off,"disable daily checks")
+        engine.toggleReleaseChecks()
+        check(engine.updates.timer != nil,"enable daily checks")
+        engine.updates.timer?.invalidate()
         func startup(_ automatic: Bool) -> NSMenuItem {
             engine.menuNeedsUpdate(menu)
             return menu.item(withTitle:tr(.startup))!.submenu!.items[automatic ? 1 : 0]
@@ -326,6 +332,10 @@ struct LanguageTests {
         let card=MountRules.enrolled(uuid,size,.readWrite)
         let disk=Disk(id:"disk5s1",token:"1",bus:"Secure Digital",name:"",mount:"/Volumes/Untitled",size:size,free:108407431168,partition:uuid,physical:true,removable:true)
         let other=Disk(id:"disk8s1",token:"2",bus:"USB",name:"Archive 100% @ sauvegardes – длинное название 2026 / NTFS",mount:"/Volumes/Test",size:size,free:8276431168,partition:UUID(),physical:true,removable:true)
+        model.disks=[disk];model.selected=disk.id;model.installingUpdate=true
+        model.start(disk)
+        check(!model.busy,"update must block new sessions")
+        model.disks=[];model.selected="";model.installingUpdate=false
         var fixed=disk
         fixed.namingLanguage = .ru
         model.session=fixed
@@ -348,6 +358,8 @@ struct LanguageTests {
             check(model.session?.label==original && model.error==lang.text(.interrupted),"language changed a live path or stale error")
             engine.menuNeedsUpdate(menu)
             check(menu.items.contains(where:{$0.title==tr(.quit)}),"untranslated menu")
+            check(menu.item(withTitle:tr(.checkUpdates))?.action == #selector(Delegate.manualReleaseCheck),"check for updates")
+            check(menu.item(withTitle:tr(.autoUpdates))?.state == .on,"daily check preference")
             check(menu.item(withTitle:tr(.language))!.submenu!.items.filter({$0.state == .on}).map(\.title)==[lang.name],"selection")
             try checkStrings(lang)
             let prefix=lang.rawValue+"-"
