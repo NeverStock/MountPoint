@@ -11,7 +11,7 @@ on:
 
 permissions: {}
 concurrency:
-  group: homebrew-retry-50906864971
+  group: homebrew-retry-51603591444
   cancel-in-progress: false
 
 jobs:
@@ -49,8 +49,8 @@ jobs:
           run=$(gh api "$target")
           jq -e --arg head "$GITHUB_SHA" '.workflow_id == 462532701 and
             .event == "workflow_dispatch" and .head_branch == "main" and
-            ((.id == 50906864971 and .head_sha == "808d776eef664fec156f7480be30bdd2ff67bb28") or
-             (.id > 50906864971 and .head_sha == $head and .actor.login == "github-actions[bot]"))' <<<"$run" >/dev/null ||
+            ((.id == 51603591444 and .head_sha == "2e1639948108feaf62c0deb05ab48e7c6a454bff") or
+             (.id > 51603591444 and .head_sha == $head and .actor.login == "github-actions[bot]"))' <<<"$run" >/dev/null ||
             finish "Stopped. Unexpected workflow or source revision." 1
           attempt=$(jq -r .run_attempt <<<"$run")
           status=$(jq -r .status <<<"$run")
@@ -81,10 +81,10 @@ jobs:
           current=$(gh api "$target")
           jq -e --argjson n "$attempt" '.status == "completed" and .conclusion == "failure" and .run_attempt == $n' <<<"$current" >/dev/null || exit 0
           # Dispatch a new run instead of depending on GitHub's per-run retry limit.
-          # Only allow the reviewed source plus this one controller file.
+          # Pin the reviewed documentation commit. Only the retry controller differs from it.
           head=$(gh api "$repo/commits/main")
           jq -e --arg head "$GITHUB_SHA" '.sha == $head and
-            [.parents[].sha] == ["808d776eef664fec156f7480be30bdd2ff67bb28"] and
+            [.parents[].sha] == ["7fdf1e88e15ba1faafc5ad4a55eb8930125affd6"] and
             [.files[].filename] == [".github/workflows/homebrew-retry.yml"]' <<<"$head" >/dev/null ||
             finish "Stopped. Main changed since monitoring started." 1
           latest=$(gh api "$workflow/runs?branch=main&per_page=1" --jq '.workflow_runs[0].id')
