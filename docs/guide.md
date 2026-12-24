@@ -1,0 +1,46 @@
+# MountPoint user guide
+
+[MountPoint](../README.md) | [Installation](../README.md#get-started) | [Access and privacy](../SECURITY.md)
+
+## Set up MountPoint
+
+1. Finish the installation while signed in to the account that will use MountPoint. Open **MountPoint** in Applications.
+2. Enable **fuse-t** in File System Extensions and click **Check again** in MountPoint. No kernel extension is required.
+3. If your account has no FUSE-T folder yet, MountPoint opens the verified FUSE-T app to initialize it. You can then close FUSE-T. If prompted, keep the name `s` inside `6DY7Z4SVDZ.org.fuset.fskit-srv` and click **Create**. If the folder already exists, select it.
+4. Choose **Ask each time** or register the optional drive service. If prompted, approve MountPoint under background activity in Login Items. You can revisit **Set up MountPoint** from the menu bar.
+
+**Permissions.** The installer ties the service to your account. If Full Disk Access is required, review the request for `local.mountpoint.sdaccess`. The main app does not need Full Disk Access. macOS can classify the local NTFS connection as a network volume. Granting network volume access also covers other network volumes. Review [access and privacy](../SECURITY.md) before granting either permission.
+
+## Choose how a drive opens
+
+Start with a trusted drive and a backup. Under **When connected**, choose the default for supported volumes. New installations start in manual mode. An automatic read/write default also applies to eligible drives you connect for the first time.
+
+To enable writing automatically for just one drive, leave **When connected** set to **Manually**. Connect the drive and choose **Read and write** under **For this volume**. Changes take effect the next time you connect the drive. Review saved rules under **Exceptions**. The service can provide access to supported external devices and removable SD cards.
+
+**Start MountPoint** controls whether the app launches in the background when you sign in. You can close the window and continue using the menu bar. The language menu lets you follow macOS or select a language.
+
+## Work in Finder
+
+Wait for **Read and write** before saving changes. A service-backed NTFS volume can appear under **Locations** in Finder. If a volume has no sidebar entry, click **Show in Finder** in MountPoint.
+
+For Linux and ZFS volumes, start with read-only access. Writes are experimental. Review the [filesystem limits](../src/Linux/README.md) before working with permissions, ownership or extended attributes.
+
+## Eject a drive
+
+Close open files. Click ⏏ next to the volume in Finder or choose **Eject** in MountPoint. Wait for MountPoint to confirm that you can disconnect the drive. If other volumes on the same device remain mounted, eject those too. If asked to eject the entire drive, use Disk Utility before unplugging it.
+
+## Update or remove MountPoint
+
+Keep the installer and matching removal package together. For a Homebrew build, run `mountpoint-setup path` and save both packages outside the Homebrew Cellar before upgrading. For a direct build, keep both packages from `out/artifacts`.
+
+**Update with Homebrew.** Eject your drives and choose **Prepare for update** in the MountPoint menu. Run these commands, finish the installation and reopen MountPoint to review permissions.
+
+```sh
+brew update
+brew upgrade NeverStock/mountpoint/mountpoint
+mountpoint-setup install
+```
+
+**Remove a Homebrew installation.** Eject your drives, choose **Prepare for removal** and run `mountpoint-setup remove`. Complete removal in macOS Installer before running `brew uninstall NeverStock/mountpoint/mountpoint`. The shared FUSE-T component and user settings remain.
+
+For a direct build, use the same preparation commands in the menu and open the appropriate local package. See the [release guide](RELEASE.md) for details.
