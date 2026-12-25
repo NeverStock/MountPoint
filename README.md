@@ -12,7 +12,7 @@
 <p align="center">
   <a href="#get-started">Install with Homebrew</a> &nbsp; | &nbsp;
   <a href="BUILD.md">Build from source</a> &nbsp; | &nbsp;
-  <a href="docs/guide.md">User guide</a>
+  <a href="docs/guide.md">User guide (16 languages)</a>
 </p>
 
 <p align="center">
@@ -48,7 +48,9 @@ Homebrew verifies the [release archive](https://github.com/NeverStock/MountPoint
 
 **First launch.** Open MountPoint from Applications, enable **fuse-t** in File System Extensions and click **Check again**. Follow the setup assistant. Start with a trusted drive and back up your files before enabling writes.
 
-The [user guide](docs/guide.md) covers permissions, automatic mounting, safe ejection, updates and removal.
+The [user guide](docs/guide.md) covers permissions, automatic mounting, safe ejection, updates and removal. Choose one of 16 languages at the top of the guide.
+
+For offline reading or printing, save the [HTML guide](https://github.com/NeverStock/MountPoint/raw/refs/heads/main/docs/MountPoint-1.3.0-Guide.html) and open it in your browser. All 16 languages are included.
 
 ## Build from source
 
