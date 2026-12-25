@@ -12,7 +12,7 @@
 <p align="center">
   <a href="#get-started">Install with Homebrew</a> &nbsp; | &nbsp;
   <a href="BUILD.md">Build from source</a> &nbsp; | &nbsp;
-  <a href="docs/guide.md">User guide (16 languages)</a>
+  <a href="docs/guide.md">User guide in 16 languages</a>
 </p>
 
 <p align="center">
