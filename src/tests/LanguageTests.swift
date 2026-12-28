@@ -60,6 +60,8 @@ struct LanguageTests {
         check(size.width>120 && size.width<=581 && size.height>25 && size.height<=725,"unexpected size \(name) \(size)")
         window.setContentSize(size)
         host.layoutSubtreeIfNeeded()
+        if ProcessInfo.processInfo.environment["MP_MEDIA_PREVIEWS"]=="1" &&
+            !["-format","-native","-media","-reader"].contains(where:name.hasSuffix) {window.close();return}
         let bitmap=host.bitmapImageRepForCachingDisplay(in:host.bounds)!
         host.cacheDisplay(in:host.bounds,to:bitmap)
         let output=bitmap.representation(using:.png,properties:[:])!
@@ -222,6 +224,26 @@ struct LanguageTests {
     }
     static func main() throws {
         try testBootstrap()
+        let sd:Inventory.Info=["WholeDisk":true,"BusProtocol":"Secure Digital","VirtualOrPhysical":"Physical","Internal":true,"RemovableMedia":true]
+        check(Inventory.isExternal(sd),"internal SD reader is removable")
+        for (key,value) in [("RemovableMedia",false as Any),("BusProtocol","PCI"),("VirtualOrPhysical","Virtual"),("OSInternalMedia",true),("WholeDisk",false)] {
+            var d=sd;d[key]=value;check(!Inventory.isExternal(d),"reject "+key)
+        }
+        var fallback=sd
+        fallback["RemovableMedia"]=nil;fallback["Removable"]=true
+        check(Inventory.isExternal(fallback),"alternate removable flag")
+        check(Inventory.pendingCard(present:true,configured:false),"reader without IOMedia")
+        check(!Inventory.pendingCard(present:false,configured:false) && !Inventory.pendingCard(present:true,configured:nil) && !Inventory.pendingCard(present:true,configured:true),"empty, unknown and configured slot")
+        let placeholder=Inventory.slotNotice
+        check(Inventory.display([],pending:true)==[placeholder] && Inventory.display([],pending:false).isEmpty,"slot visibility")
+        for f in VolumeFormat.allCases {
+            check(!f.supported(placeholder),"never format an unconfigured card")
+            check(f.accepts("CARD_01"),"valid name")
+            for name in ["","-unsafe","%noformat%","x/y","A\n",String(repeating:"Z",count:f.limit+1)] {
+                check(!f.accepts(name),"reject invalid label")
+            }
+        }
+        print("PASS format names, system disk and image exclusion")
         func route(_ module:Bool=true, _ enabled:Bool=true, _ socket:Bool=true,
                    _ installed:Bool=true, _ status:SMAppService.Status = .enabled,
                    _ reachable:Bool?=true) -> Setup.Step {
@@ -373,6 +395,16 @@ struct LanguageTests {
             system = .enabled; next = .enabled
             demo.refreshLogin()
             try snapshot(Dashboard(model:demo),prefix+"empty")
+            let data=ExternalVolume(id:"disk5s1",name:"",kind:"MS-DOS (FAT)",path:"",size:62532878336,status:.unconfirmedFS)
+            let sd=ExternalDrive(id:"disk5",token:"123456",bus:"Secure Digital",hardware:"Built In SDXC Reader",size:62534975488,removable:true,volumes:[data],restriction:nil,layout:["sample"],sector:512)
+            demo.external=[Inventory.slotNotice]
+            try snapshot(Dashboard(model:demo),prefix+"reader",true)
+            check(Inventory.display([sd],pending:true)==[sd],"real device replaces reader notice")
+            demo.external=[sd]
+            try snapshot(Dashboard(model:demo),prefix+"native",true)
+            try snapshot(FormatSheet(model:demo,disk:sd),prefix+"format")
+            try snapshot(MediaList(model:demo),prefix+"media")
+            demo.external=[]
             var part=Disk(id:"disk4s1",token:"4",bus:"USB",name:"MountPoint disk4s1",mount:"",size:size,free:-1,partition:UUID(),physical:true,removable:true,family:"Linux")
             demo.disks=[part];demo.selected=part.id
             demo.approvedTokens=[part.token]

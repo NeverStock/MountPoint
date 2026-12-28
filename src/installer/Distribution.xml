@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-    <title>MountPoint 1.3.0</title>
+    <title>MountPoint 1.4.0</title>
     <options customize="never" hostArchitectures="arm64" require-scripts="true"/>
     <domains enable_localSystem="true" enable_anywhere="false" enable_currentUserHome="false"/>
     <volume-check><allowed-os-versions><os-version min="26.0"/></allowed-os-versions></volume-check>
@@ -17,6 +17,6 @@
     <choice id="module" title="FUSE-T FSKit" visible="false" selected="!system.files.fileExistsAtPath('/Applications/fuse-t.app')">
         <pkg-ref id="local.mountpoint.fskit"/>
     </choice>
-    <pkg-ref id="local.mountpoint.installer" version="1.3.0" auth="Root">#main.pkg</pkg-ref>
-    <pkg-ref id="local.mountpoint.fskit" version="1.3.0" auth="Root">#module.pkg</pkg-ref>
+    <pkg-ref id="local.mountpoint.installer" version="1.4.0" auth="Root">#main.pkg</pkg-ref>
+    <pkg-ref id="local.mountpoint.fskit" version="1.4.0" auth="Root">#module.pkg</pkg-ref>
 </installer-gui-script>

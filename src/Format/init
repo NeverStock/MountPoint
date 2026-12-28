@@ -1,0 +1,18 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+/bin/busybox.static --install -s /bin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+exec </dev/hvc0 >/dev/hvc0 2>&1
+trap 'poweroff -f' EXIT
+set -eu
+for m in virtio_blk rng-core virtio-rng; do insmod "/lib/modules/$m.ko"; done
+label=$(sed -n 's/.*mp_label=\([A-Za-z0-9_-]*\).*/\1/p' /proc/cmdline)
+[ -n "$label" ] && [ -b /dev/vda ] || exit 2
+/sbin/mke2fs -q -F -t ext4 -b 4096 -I 256 -O extent,uninit_bg,dir_index,has_journal,64bit,metadata_csum -E nodiscard -L "$label" /dev/vda
+sync
+/sbin/e2fsck -fn /dev/vda
+[ "$(/sbin/blkid -p -s TYPE -o value /dev/vda)" = ext4 ]
+[ "$(/sbin/blkid -p -s LABEL -o value /dev/vda)" = "$label" ]
+echo MP_FORMAT_COMPLETE

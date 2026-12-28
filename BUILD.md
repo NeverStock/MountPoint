@@ -1,4 +1,4 @@
-# Build MountPoint 1.3.0
+# Build MountPoint 1.4.0
 
 Use an Apple silicon Mac with macOS 26 or later, Apple Command Line Tools or Xcode with the macOS 26 SDK or newer, Python 3.9+ with pip, and a clean source directory without spaces. Run as an ordinary signed-in user. Allow several gigabytes of scratch space. The package checks use the console account. The UI tests need a graphical login session.
 
@@ -12,8 +12,8 @@ This downloads [FUSE-T 1.2.9](https://github.com/macos-fuse-t/fuse-t/releases/ta
 
 ```text
 out/artifacts/
-  MountPoint-1.3.0-arm64-LOCAL.pkg
-  Remove-MountPoint-1.3.0-arm64-LOCAL.pkg
+  MountPoint-1.4.0-arm64-LOCAL.pkg
+  Remove-MountPoint-1.4.0-arm64-LOCAL.pkg
   SHA256SUMS
 ```
 
@@ -33,11 +33,16 @@ MKNTFS=/absolute/path/to/mkntfs bash scripts/test-images.sh
 
 The NTFS harness tests the mount, data copy, normal unmount, directory retirement and native readback twice. The guest harness creates test filesystems inside a test-only Linux image, then exercises automatic read/write and read-only policies for each supported Linux/ZFS format. Run once per clean checkout. Signing and macOS privacy prompts must be validated separately on a fresh machine.
 
+## Format tests
+
+Run `python3 src/tests/format.py "$PWD/out/MountPoint.app"` on a test Mac after building. The test target formats only temporary virtual disk images, checks for stale partition layouts and verifies the filesystems after reconnecting the images. The normal application rejects disk images for formatting. [Read the formatting limits](docs/1.4.0.md#format-a-drive) before using a physical drive.
+
 ## Project layout
 
 | Path | Purpose |
 | --- | --- |
 | `src/Bridge.swift`, `src/Panel.swift`, `src/Setup.swift` | Menu bar agent, disposable window, first-run assistant |
+| `src/Inventory.swift`, `src/Format/` | Drive list, erase checks, NTFS formatter and offline ext4 guest |
 | `src/Volume.swift`, `src/FinderVolume.cpp` | Mount lifecycle and local FSKit transport |
 | `src/SDPolicy.c`, `src/Account.h`, `src/ExternalMedia.h` | Account, client identity, device eligibility and format checks |
 | `src/Linux/` | On-demand virtualization host, guest and package lockfile |

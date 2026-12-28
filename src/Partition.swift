@@ -75,16 +75,20 @@ import DiskArbitration
 final class PartitionEvents {
     private let hub:DASession
     private let changed:(String)->Void
-    init?(_ changed:@escaping(String)->Void) {
+    private let allMedia:Bool
+    init?(allMedia:Bool=false,_ changed:@escaping(String)->Void) {
+        self.allMedia=allMedia
         guard let hub=DASessionCreate(nil) else {return nil}
         self.hub=hub; self.changed=changed
         let context=Unmanaged.passUnretained(self).toOpaque()
         let notify:DADiskAppearedCallback={ disk,raw in
             guard let raw,let bsd=DADiskGetBSDName(disk) else {return}
+            let owner=Unmanaged<PartitionEvents>.fromOpaque(raw).takeUnretainedValue()
+            if owner.allMedia {owner.changed(String(cString:bsd));return}
             guard let desc=DADiskCopyDescription(disk) as? [String:Any],
                   let type=desc[kDADiskDescriptionMediaContentKey as String] as? String,
                   Partition.types[type.uppercased()] != nil else {return}
-            Unmanaged<PartitionEvents>.fromOpaque(raw).takeUnretainedValue().changed(String(cString:bsd))
+            owner.changed(String(cString:bsd))
         }
         DARegisterDiskAppearedCallback(hub,nil,notify,context)
         DARegisterDiskDisappearedCallback(hub,nil,notify,context)

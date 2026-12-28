@@ -26,7 +26,7 @@ done
 missing "/Library/LaunchDaemons/$job.v122.plist" && missing "/Library/LaunchDaemons/$job.plist" || fail 'Remove the legacy launch daemon first.'
 idle() {
     missing /Volumes/MountPoint || fail 'Eject the MountPoint volume in Finder first.'
-    if pgrep -x 'BridgeEngine|FinderVolume|LinuxVolume|MountPoint|MountPointWindow' >/dev/null; then
+    if pgrep -x 'BridgeEngine|FinderVolume|LinuxVolume|FormatVolume|MountPoint|MountPointWindow' >/dev/null; then
         fail 'Eject all MountPoint volumes, then quit MountPoint from its menu.'
     fi
 }
@@ -45,5 +45,5 @@ if ! missing "$app"; then
     [ -d "$app" ] && [ ! -L "$app" ] && [ "$(stat -f %u "$app")" = 0 ] &&
         codesign --verify --deep --strict -R='identifier "local.mountpoint.mac"' "$app" || fail 'Unrecognized application.'
     build=$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")
-    [ "$build" -le 130 ] || fail 'A newer version is installed.'
+    [ "$build" -le 141 ] || fail 'A newer version is installed.'
 fi

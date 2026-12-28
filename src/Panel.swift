@@ -11,6 +11,8 @@ import SwiftUI
 #endif
 
 struct PanelState: Codable {
+    let external:[ExternalDrive]
+    let mediaError:Bool,formatting:Bool,formatted:Bool
     let disks: [Disk]
     let selected: String
     let refreshing: Bool
@@ -32,7 +34,7 @@ struct PanelState: Codable {
     let language: Language
     let error: String
     let scanIssue: String
-    var busy: Bool { session != nil }
+    var busy: Bool { session != nil || formatting }
     var device: Disk? { session ?? disks.first { $0.id == selected } }
 }
 
@@ -42,6 +44,7 @@ private enum Presentation: Codable {
     case notice(PanelState, String)
 }
 private enum Action: Codable {
+    case format(ExternalDrive,FormatRequest)
     case checkRelease
     case select(String,String), language(Language), refresh
     case login(Bool), policy(RuleChange)
@@ -117,7 +120,7 @@ typealias DashboardModel = Session
 #endif
 extension PanelState {
     init(_ s:Session) {
-        self.init(disks:s.disks, selected:s.selected, refreshing:s.refreshing,
+        self.init(external:s.external,mediaError:s.mediaError,formatting:s.formatting,formatted:s.formatted,disks:s.disks, selected:s.selected, refreshing:s.refreshing,
                   session:s.session, destination:s.destination, closing:s.closing,
                   ejected:s.ejected, finished:s.finished, detached:s.detached, policy:s.policy,
                   installingUpdate:s.installingUpdate, checkingRelease:s.checkingRelease, newVersion:s.newVersion,
@@ -190,6 +193,11 @@ final class PanelHost {
         let m=model
         // Tokens identify the insertion, not just the reusable BSD device name.
         switch action {
+        case .format(let disk,let request):
+            guard m.remoteDialog,!m.busy,let selected=m.external.first(where:{$0.stamp==disk.stamp}) else {
+                m.issue=Failure(.changed);return
+            }
+            m.format(selected,request)
         case .checkRelease: m.checkRelease()
         case .active: m.refreshLogin()
         case .visible(let value): m.setVisible(value)
@@ -197,7 +205,7 @@ final class PanelHost {
         case .closed(let point):
             if let point {origin=point}
             release(peer)
-        case .refresh: if m.busy {m.checkSpace()} else {m.refreshButton()}
+        case .refresh: if m.busy {m.checkSpace();m.updateMedia(delay:0)} else {m.refreshButton()}
         case .login(let value): m.changeLogin(value)
         case .policy(let change): m.changePolicy(change)
         case .language(let value): m.language=value
@@ -218,6 +226,9 @@ final class DashboardModel: ObservableObject {
     @Published private(set) var state: PanelState
     @Published var help=false
     @Published var promptOnly=false
+    @Published var listing=false
+    @Published var eraseTarget:ExternalDrive? {didSet {dialogChanged()}}
+    func format(_ drive:ExternalDrive,_ request:FormatRequest){send(.format(drive,request))}
     @Published var configuring=false { didSet {dialogChanged()} }
     @Published var changeRequest:RuleChange? { didSet {dialogChanged()} }
     @Published var confirmation:Disk? { didSet {dialogChanged()} }
@@ -229,10 +240,11 @@ final class DashboardModel: ObservableObject {
     subscript<T>(dynamicMember key:KeyPath<PanelState,T>)->T {state[keyPath:key]}
     func apply(_ snapshot:PanelState) {
         state=snapshot
+        if let target=eraseTarget,!state.external.contains(where:{$0.stamp==target.stamp}) {eraseTarget=nil}
         if let confirmation, confirmation.token != state.device?.token { self.confirmation=nil }
         if case let .selected(token,_) = changeRequest?.scope, token != state.device?.token {changeRequest=nil}
     }
-    private func dialogChanged() {send(.dialog(confirmation != nil || configuring || changeRequest != nil))}
+    private func dialogChanged() {send(.dialog(confirmation != nil || configuring || changeRequest != nil || eraseTarget != nil))}
     var selected:String {
         get {state.selected}
         set {if let d=state.disks.first(where:{$0.id==newValue}) {send(.select(newValue,d.token))}}

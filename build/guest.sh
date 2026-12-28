@@ -11,7 +11,7 @@ cp -cR out/MountPoint.app/Contents/{Frameworks,Resources} "$cs/"
 cp -c out/MountPoint.app/Contents/Helpers/{LinuxVolume,go-nfsv4} "$cs/Helpers/"
 cp src/Info.plist "$cs/Info.plist"
 plutil -replace CFBundleIdentifier -string local.mountpoint.guest-tests "$cs/Info.plist"
-swiftc -swift-version 5 -target arm64-apple-macosx26.0 -O -D BRIDGE_GUEST_TEST -D BRIDGE_IMAGE_TEST src/{Bridge,Panel,Language,Partition,Volume,MountRules}.swift build/GuestHarness.swift -o "$cs/MacOS/MountPoint"
+swiftc -swift-version 5 -target arm64-apple-macosx26.0 -O -D BRIDGE_GUEST_TEST -D BRIDGE_IMAGE_TEST src/{Bridge,Panel,Language,Partition,Inventory,Volume,MountRules}.swift build/GuestHarness.swift -o "$cs/MacOS/MountPoint"
 for kind in "$@";do
     type=0FC63DAF-8483-4772-8E79-3D69D8477DE4
     case "$kind" in

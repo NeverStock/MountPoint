@@ -1,5 +1,13 @@
 # Changes
 
+## 1.4.0
+
+- Show external physical drives, native volumes and unmounted media with availability details.
+- Show a card detected by the built-in SD reader even when macOS cannot initialize it, where the reader exposes this status.
+- Add explicit whole-drive formatting for exFAT, FAT32, journaled HFS+, NTFS and ext4.
+- Require typed confirmation and recheck device identity, partition layout and startup disk exclusions.
+- Add localized controls in 16 languages and [image-based format tests](docs/1.4.0.md#local-verification).
+
 ## 1.3.0
 
 - Check for stable GitHub releases daily or on demand. Users can disable scheduled checks.

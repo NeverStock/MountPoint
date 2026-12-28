@@ -89,12 +89,12 @@ int guest_status(const char *disk) {
     uint64_t token=identify(disk);
     return token ? bridge_access(MP_GUEST_MATCH,disk,token,NULL) : NT_OTHER;
 }
-int open_volume(const char *disk,unsigned long long token,unsigned long long length,int readonly,int service) {
+static int open_checked(const char *disk,unsigned long long token,unsigned long long length,int readonly,int service,int block) {
     if(!getuid() || geteuid()!=getuid() || !token || identify(disk)!=token)return -1;
-    snprintf(node,sizeof(node),"/dev/r%s",disk);
+    snprintf(node,sizeof(node),block ? "/dev/%s" : "/dev/r%s",disk);
     int flags=(readonly ? O_RDONLY:O_RDWR)|O_EXCL;
     struct stat before,after,st;
-    if(lstat(node,&before) || !S_ISCHR(before.st_mode))return -1;
+    if(lstat(node,&before) || !(block ? S_ISBLK(before.st_mode):S_ISCHR(before.st_mode)))return -1;
     int fd=-1;
     if(service){
         int status=bridge_access(readonly ? MP_GUEST_RO : MP_GUEST_RW,disk,token,&fd);
@@ -106,10 +106,19 @@ int open_volume(const char *disk,unsigned long long token,unsigned long long len
     if(fd<0)return -1;
     uint32_t bl=0;uint64_t count=0;
     int mode=fcntl(fd,F_GETFL);
-    if(fstat(fd,&st) || lstat(node,&after) || !S_ISCHR(st.st_mode) || !S_ISCHR(after.st_mode) ||
+    if(fstat(fd,&st) || lstat(node,&after) || (st.st_mode&S_IFMT)!=(before.st_mode&S_IFMT) || (after.st_mode&S_IFMT)!=(before.st_mode&S_IFMT) ||
         st.st_rdev!=before.st_rdev || st.st_rdev!=after.st_rdev || mode<0 || (mode&O_ACCMODE)!=(flags&O_ACCMODE) ||
         identify(disk)!=token || ioctl(fd,DKIOCGETBLOCKSIZE,&bl) || ioctl(fd,DKIOCGETBLOCKCOUNT,&count) ||
         (bl!=512 && bl!=4096) || !length || length%bl || count!=length/bl ||
         fcntl(fd,F_SETFD,FD_CLOEXEC)<0){close(fd);return -1;}
     return fd;
 }
+
+int open_volume(const char *disk,unsigned long long token,unsigned long long length,int readonly,int service) {
+    return open_checked(disk,token,length,readonly,service,0);
+}
+#ifdef MP_FORMAT
+int open_format(const char *disk,unsigned long long token,unsigned long long length,int block) {
+    return open_checked(disk,token,length,0,0,block);
+}
+#endif

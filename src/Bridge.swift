@@ -6,7 +6,7 @@ import AppKit
 import Combine
 import ServiceManagement
 
-let appVersion = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "1.3.0"
+let appVersion = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "1.4.0"
 #if !BRIDGE_PANEL
 final class Session: ObservableObject {
     @Published var disks:[Disk] = []
@@ -40,9 +40,91 @@ final class Session: ObservableObject {
     @Published var detached = false
     private var partitions:PartitionEvents?
     var policy:MountPolicy {rule.policy}
-    func refreshButton() {finished=false; issue=nil; refresh()}
+    func refreshButton() {finished=false; formatted=false; issue=nil;updateMedia(delay:0); refresh()}
     var device:Disk? { session ?? disks.first(where:{$0.id == selected}) }
-    var busy:Bool { session != nil }
+    var busy:Bool { session != nil || formatting }
+    @Published var external:[ExternalDrive]=[]
+    @Published var mediaError=false
+    @Published var formatting=false
+    @Published var formatted=false
+    @Published var listing=false
+    @Published var eraseTarget:ExternalDrive?
+    private var inventoryObserver:PartitionEvents?
+    private var inventoryJob:DispatchWorkItem?
+    private var slotWatch:DispatchSourceTimer?
+    private var physical:[ExternalDrive]=[]
+    private var pendingCard=false
+    private func publishDrives() {
+        let items=Inventory.display(physical,pending:pendingCard)
+        if items != external {external=items}
+    }
+    // Failed initialization emits no Disk Arbitration event. While the window
+    // is on screen only, sample two reader flags without launching diskutil.
+    private func observeReader() {
+        guard let pending=Inventory.cardInReader() else {return}
+        pendingCard=pending
+        publishDrives()
+        let timer=DispatchSource.makeTimerSource(queue:.main)
+        timer.schedule(deadline:.now()+3,repeating:3,leeway:.milliseconds(600))
+        timer.setEventHandler { [weak self] in
+            guard let self,self.visible,!self.formatting else {return}
+            let current=Inventory.cardInReader() == true
+            if current != self.pendingCard {
+                self.pendingCard=current
+                self.publishDrives()
+            }
+        }
+        slotWatch=timer
+        timer.resume()
+    }
+    private var inventoryScanning=false, inventoryPending=false
+    private var withheldRoot:(id:String,token:String)?
+    func updateMedia(delay:TimeInterval=0.24) {
+        guard visible,!formatting else {return}
+        inventoryJob?.cancel()
+        let job=DispatchWorkItem { [weak self] in self?.scanMedia() }
+        inventoryJob=job
+        DispatchQueue.main.asyncAfter(deadline:.now()+delay,execute:job)
+    }
+    private func scanMedia(){
+        guard visible,!formatting else {return}
+        if inventoryScanning {inventoryPending=true;return}
+        inventoryScanning=true
+        DispatchQueue.global(qos:.userInitiated).async {
+            let result=try? Inventory.scan()
+            DispatchQueue.main.async {
+                self.inventoryScanning=false
+                if self.inventoryPending {self.inventoryPending=false;self.updateMedia(delay:0);return}
+                guard self.visible,!self.formatting else {return}
+                self.mediaError=result==nil
+                self.physical=result ?? []
+                self.pendingCard=Inventory.cardInReader() == true
+                self.publishDrives()
+                if let target=self.eraseTarget,!self.external.contains(where:{$0.stamp==target.stamp}) {
+                    self.eraseTarget=nil;self.issue=Failure(.changed)
+                }
+            }
+        }
+    }
+    func format(_ target:ExternalDrive,_ request:FormatRequest) {
+        guard !busy,!installingUpdate,!refreshing,!configuring,visible,
+              external.contains(where:{$0.stamp==target.stamp}),request.valid(for:target)
+        else {issue=Failure(.changed);return}
+        formatting=true;formatted=false;finished=false;issue=nil
+        withheldRoot=(target.id,target.token)
+        DispatchQueue.global(qos:.userInitiated).async {
+            let result=Result {try DiskFormat.perform(request,on:target)}
+            DispatchQueue.main.async {
+                self.formatting=false
+                switch result {
+                case .success:self.formatted=true
+                case .failure(let error):self.issue=Failure.from(error)
+                }
+                self.updateMedia(delay:0)
+                self.refresh()
+            }
+        }
+    }
     @Published var rule: MountRules
     private let login: Login
     @Published var loginStatus: Login.Status
@@ -67,6 +149,16 @@ final class Session: ObservableObject {
     func setVisible(_ shown:Bool) {
         guard visible != shown else {return}
         visible=shown
+        #if !BRIDGE_UI_TEST && !BRIDGE_IMAGE_TEST
+        if shown {
+            observeReader()
+            inventoryObserver=PartitionEvents(allMedia:true) { [weak self] _ in self?.updateMedia() }
+            updateMedia(delay:0)
+        } else {
+            slotWatch?.cancel();slotWatch=nil;pendingCard=false;physical=[]
+            inventoryObserver=nil;inventoryJob?.cancel();external=[]
+        }
+        #endif
         updateSpaceTimer()
     }
     private func updateSpaceTimer() {
@@ -122,7 +214,9 @@ final class Session: ObservableObject {
         let hub=NSWorkspace.shared.notificationCenter
         for event in [NSWorkspace.didMountNotification,NSWorkspace.didUnmountNotification, NSWorkspace.didWakeNotification,NSWorkspace.sessionDidBecomeActiveNotification] {
             let observer=hub.addObserver(forName:event,object:nil,queue:.main) { [weak self] _ in
-                guard let self, !self.busy else {return}
+                guard let self else {return}
+                self.updateMedia()
+                guard !self.busy else {return}
                 self.retryBudget=2
                 self.schedule()
             }
@@ -213,6 +307,13 @@ final class Session: ObservableObject {
                     if let d=self.device, !found.contains(where:{$0.token==d.token}), self.issue?.key == .notApproved {
                         self.issue=nil
                     }
+                    // Formatting may generate multiple DA events. Do not automatically
+                    // reopen the new filesystem until this physical insertion ends.
+                    if let root=self.withheldRoot {
+                        if (try? Disk.identify(root.id))==root.token {
+                            for d in found where d.id==root.id || d.id.hasPrefix(root.id+"s") {self.rule.mark(d)}
+                        } else {self.withheldRoot=nil;self.formatted=false}
+                    }
                     if self.disks != found {self.disks=found}
                     if self.approvedTokens != approvals {self.approvedTokens=approvals}
                     if self.scanFailure != nil {self.scanFailure=nil}
@@ -299,6 +400,7 @@ final class Session: ObservableObject {
                     if self.ejected { self.showEjected?(publishedName) }
                 case .failure(let failure): self.issue=Failure.from(failure); self.presentWindow?()
                 }
+                self.updateMedia()
                 self.refresh()
             }
         }
@@ -400,7 +502,8 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(item)
         }
         add("MountPoint "+appVersion)
-        if let d=model.session {
+        if model.formatting { add(tr(.formatting)) }
+        else if let d=model.session {
             add(d.label+"  "+tr(model.closing ? .ejecting : (model.destination == nil ? .connecting : d.readOnly ? .readonly : .writable)))
         } else if !model.error.isEmpty { add(tr(.check)) }
         else if model.finished { add(tr(model.ejected ? .safe : model.detached ? .detached : .ejectFinder)) }
@@ -468,6 +571,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func show() {
         guard !settingUp else {return}
         model.refreshLogin()
+        model.updateMedia(delay:0)
         panel.present()
         if updates.deferredOffer != nil {
             DispatchQueue.main.async { [weak self] in self?.presentDeferredOffer() }
@@ -488,6 +592,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func applicationDidBecomeActive(_ notification:Notification) { model.refreshLogin() }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if model.formatting {show();return .terminateCancel}
         if model.installingUpdate {
             updates.progress?.window.makeKeyAndOrderFront(nil)
             return .terminateCancel
@@ -667,6 +772,131 @@ struct ExceptionsPanel:View {
     }
 }
 
+final class FormatFields:ObservableObject {
+    @Published var format=VolumeFormat.exfat
+    @Published var name=""
+    @Published var proof=""
+}
+struct FormatSheet:View {
+    @ObservedObject var model:DashboardModel
+    let disk:ExternalDrive
+    @StateObject private var fields=FormatFields()
+    private var request:FormatRequest {FormatRequest(token:disk.token,proof:fields.proof,name:fields.name,format:fields.format)}
+    private var allowed:Bool {
+        !model.busy && !model.refreshing && !model.installingUpdate && request.valid(for:disk) &&
+        model.external.contains{$0.stamp==disk.stamp && $0.restriction==nil}
+    }
+    var body:some View {
+        VStack(alignment:.leading,spacing:15) {
+            Label(tr(.formatDrive),systemImage:"externaldrive.badge.exclamationmark").font(.title2.bold())
+            Text(verbatim:disk.title+"   "+disk.identity).font(.headline).lineLimit(2)
+            ForEach(disk.volumes) { v in
+                Text(verbatim:v.title+"   "+v.id).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            }
+            Label(tr(.formatWarning),systemImage:"exclamationmark.triangle.fill")
+                .foregroundStyle(warningInk).fixedSize(horizontal:false,vertical:true)
+            Divider()
+            Picker(tr(.fileSystem),selection:$fields.format) {
+                ForEach(VolumeFormat.allCases.filter{$0.supported(disk)},id:\.self) { f in
+                    Text(verbatim:f.title).tag(f)
+                }
+            }
+            TextField(tr(.volumeName),text:$fields.name).textFieldStyle(.roundedBorder)
+            Text(tr(.formatHint)+"  1–"+String(fields.format.limit)+"   A–Z   a–z   0–9   _   -")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            HStack {
+                Text(tr(.confirmHint)).fixedSize(horizontal:false,vertical:true)
+                Text(verbatim:disk.confirmation).monospaced().fontWeight(.semibold).fixedSize()
+            }
+            TextField(disk.confirmation,text:$fields.proof).textFieldStyle(.roundedBorder)
+            HStack {
+                Spacer()
+                Button(tr(.cancel)){model.eraseTarget=nil}.keyboardShortcut(.cancelAction)
+                Button(tr(.confirmFormat),role:.destructive) {
+                    guard allowed else {return}
+                    model.format(disk,request)
+                    model.eraseTarget=nil
+                    model.listing=false
+                }.buttonStyle(.borderedProminent).tint(.red).disabled(!allowed)
+            }.controlSize(.large)
+        }.padding(24).frame(width:490).background(Color(nsColor:.windowBackgroundColor))
+        .onChange(of:fields.format){_,_ in fields.proof=""}
+        .onChange(of:fields.name){_,_ in if !fields.proof.isEmpty {fields.proof=""}}
+    }
+}
+
+struct MediaCard:View {
+    @ObservedObject var model:DashboardModel
+    let disk:ExternalDrive
+    var body:some View {
+        VStack(alignment:.leading,spacing:10) {
+            HStack(spacing:12) {
+                MediumIcon(kind:disk.icon)
+                VStack(alignment:.leading,spacing:4) {
+                    Text(verbatim:disk.title).font(.title2.weight(.semibold)).lineLimit(1).truncationMode(.middle)
+                    Text(verbatim:disk.bus+"   "+disk.identity).foregroundStyle(.secondary).font(.callout).monospacedDigit()
+                }
+                Spacer(minLength:0)
+            }
+            ForEach(disk.volumes) { v in
+                Divider()
+                HStack {
+                    Text(verbatim:v.title).fontWeight(.medium).lineLimit(1).truncationMode(.middle).help(v.title)
+                    Spacer()
+                    Text(verbatim:v.id+"   "+amount(v.size)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                }
+                if !v.name.isEmpty && !v.kind.isEmpty {Text(verbatim:v.kind).font(.callout).foregroundStyle(.secondary)}
+                if let session=model.session,session.id==v.id {
+                    Label(tr(model.destination==nil ? .connecting : session.readOnly ? .readonly:.writable),systemImage:"checkmark.circle.fill").foregroundStyle(successInk)
+                } else if model.disks.contains(where:{$0.id==v.id}) && !model.busy {
+                    Button(tr(.choose)) {model.selected=v.id;model.listing=false}
+                } else {
+                    let open=v.path.hasPrefix("/Volumes/") && !v.path.contains("/../")
+                    HStack(alignment:.firstTextBaseline) {
+                        Label(tr(v.status),systemImage:open ? "checkmark.circle.fill":"info.circle")
+                            .foregroundStyle(open ? successInk:warningInk).fixedSize(horizontal:false,vertical:true)
+                        if open {
+                            Spacer(minLength:6)
+                            Button(tr(.show)){NSWorkspace.shared.open(URL(fileURLWithPath:v.path,isDirectory:true))}.buttonStyle(.link)
+                        }
+                    }.font(.callout)
+                }
+            }
+            if let blocked=disk.restriction,blocked != .locked {
+                Label(tr(blocked),systemImage:"lock").font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal:false,vertical:true)
+            }
+        }
+    }
+}
+
+struct MediaList:View {
+    @ObservedObject var model:DashboardModel
+    var body:some View {
+        VStack(alignment:.leading,spacing:12) {
+            Text(tr(.allDrives)).font(.title2.weight(.semibold))
+            if model.busy {Text(tr(.activeDrive)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)}
+            if model.external.isEmpty {Text(tr(model.mediaError ? .listFailed:.noDrives))}
+            ScrollView {
+                VStack(spacing:12) {
+                    ForEach(model.external) { disk in
+                        GroupBox {
+                            VStack(alignment:.leading,spacing:12) {
+                                MediaCard(model:model,disk:disk)
+                                if !model.busy && disk.restriction==nil {
+                                    Button(tr(.formatDrive)+"…"){model.eraseTarget=disk}
+                                }
+                            }.padding(10)
+                        }
+                    }
+                }
+            }.frame(height:390)
+            HStack {Spacer();Button(tr(.done)){model.listing=false}.keyboardShortcut(.cancelAction)}
+        }.padding(20).frame(width:532).background(Color(nsColor:.windowBackgroundColor))
+        .sheet(item:$model.eraseTarget){disk in FormatSheet(model:model,disk:disk)}
+    }
+}
+
 struct Dashboard:View {
     static let width: CGFloat = 548
     @ObservedObject var model: DashboardModel
@@ -685,6 +915,14 @@ struct Dashboard:View {
     }
     private var drives: some View {
         VStack(alignment:.leading,spacing:12) {
+            if !model.external.isEmpty && (model.device != nil || model.external.count>1 || (model.external.first?.volumes.count ?? 0)>1) {
+                HStack {
+                    Button {model.listing=true} label:{
+                        Label(tr(.allDrives)+" ("+String(model.external.count)+")",systemImage:"externaldrive.connected.to.line.below")
+                    }.buttonStyle(.link)
+                    Spacer()
+                }
+            }
             if model.disks.count>1 && !model.busy {
                 Picker(tr(.choose),selection:$model.selected) {
                     ForEach(model.disks) { d in Text(d.choice).tag(d.id) }
@@ -755,6 +993,19 @@ struct Dashboard:View {
                         }
                     }
                 }
+            } else if let first=model.external.first {
+                if first.volumes.count==1 || first.isSlot {
+                    MediaCard(model:model,disk:first)
+                } else {
+                    HStack {
+                        MediumIcon(kind:first.icon)
+                        VStack(alignment:.leading) {
+                            Text(first.title).font(.title2.bold()).lineLimit(1)
+                            Text(first.identity).foregroundStyle(.secondary)
+                            Button(tr(.allDrives)){model.listing=true}
+                        }
+                    }
+                }
             } else {
                 let removed=model.finished && model.ejected
                 VStack(spacing:7) {
@@ -766,7 +1017,7 @@ struct Dashboard:View {
                             .foregroundStyle(removed ? successInk : Color.accentColor).padding(.bottom,3)
                             .accessibilityHidden(true)
                     }
-                    Text(tr(removed ? .safe : model.refreshing ? .searching : model.scanIssue.isEmpty ? .noDrives : .unavailable))
+                    Text(tr(removed ? .safe : model.refreshing ? .searching : model.mediaError ? .listFailed : model.scanIssue.isEmpty ? .noDrives : .unavailable))
                         .font(.title3.weight(.semibold))
                     if !removed {
                         Text(model.scanIssue.isEmpty ? tr(.insert) : model.scanIssue).foregroundStyle(.secondary)
@@ -836,8 +1087,16 @@ struct Dashboard:View {
     }
     private var guidance: some View {
         Group {
-            if !model.error.isEmpty {
+            if model.formatting {
+                Label(tr(.formatting),systemImage:"hourglass").foregroundStyle(.secondary)
+            } else if model.formatted && model.error.isEmpty && !model.busy {
+                Label(tr(.formatDone),systemImage:"checkmark.circle.fill").foregroundStyle(successInk)
+            } else if !model.error.isEmpty {
                 Label(model.error,systemImage:"exclamationmark.triangle.fill").foregroundStyle(warningInk)
+            } else if model.device==nil && model.external.first?.isSlot == true {
+                EmptyView()
+            } else if model.device==nil && !model.external.isEmpty {
+                Label(tr(.readySystem),systemImage:"info.circle").foregroundStyle(.secondary)
             } else if model.finished {
                 Label(tr(model.ejected ? .nextInsert : model.detached ? .detached : .readAgain),systemImage:"checkmark.circle.fill").foregroundStyle(successInk)
             } else if model.busy && model.destination == nil && !model.closing {
@@ -855,7 +1114,17 @@ struct Dashboard:View {
     }
     private var buttons: some View {
         HStack(spacing:9) {
-            if model.destination != nil {
+            if model.formatting {
+                ProgressView().controlSize(.small)
+            } else if model.device==nil,let d=model.external.first {
+                if d.restriction==nil {
+                    Button(tr(.formatDrive)+"…"){model.eraseTarget=d}
+                        .disabled(model.refreshing)
+                }
+                if !d.isSlot {
+                    Button(FileManager.default.displayName(atPath:"/System/Applications/Utilities/Disk Utility.app")) {NSWorkspace.shared.open(URL(fileURLWithPath:"/System/Applications/Utilities/Disk Utility.app"))}
+                }
+            } else if model.destination != nil {
                 Button {model.stop()} label:{Label(tr(.eject),systemImage:"eject")}.disabled(model.closing)
                 Button(tr(.show)) { model.showFolder() }.buttonStyle(.borderedProminent)
                     .disabled(model.closing).keyboardShortcut(.defaultAction)
@@ -912,8 +1181,12 @@ struct Dashboard:View {
         }
         .frame(width:Self.width)
         .background(Color(nsColor:.windowBackgroundColor))
-        .disabled(model.installingUpdate)
+        .disabled(model.installingUpdate || model.formatting)
         .id(model.language)
+        .sheet(isPresented:$model.listing) {MediaList(model:model)}
+        .sheet(item:Binding(get:{model.listing ? nil:model.eraseTarget},set:{if !model.listing {model.eraseTarget=$0}})) {disk in
+            FormatSheet(model:model,disk:disk)
+        }
         .sheet(isPresented:$model.configuring) { ExceptionsPanel(model:model) }
         .alert(tr(.enableTitle,model.confirmation?.title ?? ""),isPresented:Binding(get:{model.confirmation != nil},set:{if !$0 {model.confirmation=nil}}),presenting:model.confirmation) { disk in
             Button(tr(.cancel),role:.cancel) { }
@@ -956,6 +1229,11 @@ struct Dashboard:View {
             case "--login-on","--login-off":
                 try Login.system.set(args[1]=="--login-on")
                 print("login status = \(Login.system.read().rawValue)"); return
+            case "--inventory":
+                let encoder=JSONEncoder()
+                encoder.outputFormatting=[.prettyPrinted,.sortedKeys]
+                print(String(decoding:try encoder.encode(Inventory.display(Inventory.scan(),pending:Inventory.cardInReader() == true)),as:UTF8.self))
+                return
             case "--inspect":
                 let rule=MountRules.load()
                 let disks=try Disk.scan()

@@ -25,6 +25,8 @@
 ## Highlights
 
 - **Finder integration.** Browse files, copy folders and save changes from your Mac apps. Check the access mode and available space in MountPoint.
+- **External drives.** See connected drives and their volumes, including ones macOS could not mount. Check for write protection, encryption or an unrecognized filesystem.
+- **[Drive formatting](docs/1.4.0.md#format-a-drive).** Create exFAT, FAT32, Mac OS Extended (Journaled), NTFS or ext4 on an eligible external drive. **Formatting erases the entire drive.** Back up your files first.
 - **Per-volume settings.** Keep new drives in manual mode and automatically open a trusted drive for reading or writing. Change the default or add exceptions at any time.
 - **NTFS support.** Write to NTFS drives through FUSE-T and FSKit. The optional drive service can mount eligible volumes without a password prompt each time.
 - **Linux and ZFS support.** Open ext2, ext3, ext4, Btrfs, XFS and ZFS volumes in an isolated Linux guest that starts on demand. Write support for these formats is experimental.
@@ -48,7 +50,7 @@ Homebrew verifies the [release archive](https://github.com/NeverStock/MountPoint
 
 **First launch.** Open MountPoint from Applications, enable **fuse-t** in File System Extensions and click **Check again**. Follow the setup assistant. Start with a trusted drive and back up your files before enabling writes.
 
-The [user guide](docs/guide.md) covers permissions, automatic mounting, safe ejection, updates and removal. Choose one of 16 languages at the top of the guide.
+The [1.3.0 user guide](docs/guide.md) covers setup, permissions, automatic mounting, safe ejection, updates and removal in 16 languages. See [what’s new in 1.4.0](docs/1.4.0.md) for the drive list, SD card detection and formatting instructions.
 
 For offline reading or printing, save the [HTML guide](https://github.com/NeverStock/MountPoint/raw/refs/heads/main/docs/MountPoint-1.3.0-Guide.html) and open it in your browser. All 16 languages are included.
 
