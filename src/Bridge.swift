@@ -6,11 +6,11 @@ import AppKit
 import Combine
 import ServiceManagement
 
-let appVersion = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "1.4.0"
+let appVersion = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "1.5.0"
 #if !BRIDGE_PANEL
 final class Session: ObservableObject {
     @Published var disks:[Disk] = []
-    @Published var selected = ""
+    @Published var selected = "" {didSet {if oldValue != selected {resetJournal();if !selected.isEmpty {clearJournalFailure()}}}}
     @Published var refreshing = false
     @Published var session: Disk?
     @Published var destination: URL?
@@ -23,7 +23,12 @@ final class Session: ObservableObject {
     }
     @Published var issue: Failure?
     @Published var scanFailure: Failure?
-    var error: String { issue?.text ?? "" }
+    var error: String {
+        if issue?.key == .ntfsCheck,issue?.suffix==nil,device?.canCheckJournal==true {
+            return tr(.journalHint)
+        }
+        return issue?.text ?? ""
+    }
     var scanIssue: String { scanFailure?.text ?? "" }
     var remoteDialog = false
     @Published var installingUpdate=false
@@ -40,15 +45,77 @@ final class Session: ObservableObject {
     @Published var detached = false
     private var partitions:PartitionEvents?
     var policy:MountPolicy {rule.policy}
-    func refreshButton() {finished=false; formatted=false; issue=nil;updateMedia(delay:0); refresh()}
+    func refreshButton() {resetJournal();finished=false; formatted=false; issue=nil;updateMedia(delay:0); refresh()}
     var device:Disk? { session ?? disks.first(where:{$0.id == selected}) }
-    var busy:Bool { session != nil || formatting }
+    var busy:Bool { session != nil || formatting || journalActive }
     @Published var external:[ExternalDrive]=[]
     @Published var mediaError=false
     @Published var formatting=false
     @Published var formatted=false
     @Published var listing=false
     @Published var eraseTarget:ExternalDrive?
+    @Published var journalStatus:Phrase?
+    @Published var journalTarget:Disk?
+    private var ticket:JournalTicket?
+    var journalActive:Bool {journalStatus == .journalChecking || journalStatus == .journalWorking}
+    private func clearJournalFailure() {
+        if let key=issue?.key,[Phrase.ntfsCheck,.journalUnsafe,.journalFailed,.journalRestore,.journalOpen].contains(key) {
+            issue=nil
+        }
+    }
+    private func resetJournal() {
+        guard !journalActive else {return}
+        ticket=nil
+        journalStatus=nil
+    }
+    func checkJournal(_ disk:Disk) {
+        guard visible,!busy,!installingUpdate,!refreshing,!configuring,!remoteDialog,
+              device==disk,disk.canCheckJournal else {return}
+        resetJournal()
+        issue=nil;finished=false;formatted=false
+        journalStatus = .journalChecking
+        rule.mark(disk)
+        DispatchQueue.global(qos:.userInitiated).async {
+            let result=Result {try NTFSJournal.preview(disk)}
+            DispatchQueue.main.async {
+                self.journalStatus=nil
+                if disk.matches() && self.device?.token==disk.token {
+                    switch result {
+                    case .success(let ticket):
+                        self.ticket=ticket
+                        self.journalStatus=ticket==nil ? .journalClean:.journalReady
+                    case .failure(let error):self.issue=Failure.from(error)
+                    }
+                } else {self.issue=Failure(.changed)}
+                self.updateMedia(delay:0)
+                self.refresh()
+            }
+        }
+    }
+    func repairJournal(_ disk:Disk,backup:Bool) {
+        guard backup,visible,remoteDialog,!busy,!installingUpdate,!refreshing,!configuring,
+              device==disk,journalStatus == .journalReady,let current=ticket,current.valid(disk) else {
+            if !busy {resetJournal();issue=Failure(.changed)}
+            return
+        }
+        ticket=nil
+        issue=nil;finished=false;formatted=false
+        journalStatus = .journalWorking
+        withheldRoot=(current.root.id,current.root.token)
+        rule.mark(disk)
+        DispatchQueue.global(qos:.userInitiated).async {
+            let result=Result {try NTFSJournal.recover(current)}
+            DispatchQueue.main.async {
+                self.journalStatus=nil
+                switch result {
+                case .success:self.journalStatus = .journalDone
+                case .failure(let error):self.issue=Failure.from(error)
+                }
+                self.updateMedia(delay:0)
+                self.refresh()
+            }
+        }
+    }
     private var inventoryObserver:PartitionEvents?
     private var inventoryJob:DispatchWorkItem?
     private var slotWatch:DispatchSourceTimer?
@@ -67,7 +134,7 @@ final class Session: ObservableObject {
         let timer=DispatchSource.makeTimerSource(queue:.main)
         timer.schedule(deadline:.now()+3,repeating:3,leeway:.milliseconds(600))
         timer.setEventHandler { [weak self] in
-            guard let self,self.visible,!self.formatting else {return}
+            guard let self,self.visible,!self.formatting,!self.journalActive else {return}
             let current=Inventory.cardInReader() == true
             if current != self.pendingCard {
                 self.pendingCard=current
@@ -80,14 +147,14 @@ final class Session: ObservableObject {
     private var inventoryScanning=false, inventoryPending=false
     private var withheldRoot:(id:String,token:String)?
     func updateMedia(delay:TimeInterval=0.24) {
-        guard visible,!formatting else {return}
+        guard visible,!formatting,!journalActive else {return}
         inventoryJob?.cancel()
         let job=DispatchWorkItem { [weak self] in self?.scanMedia() }
         inventoryJob=job
         DispatchQueue.main.asyncAfter(deadline:.now()+delay,execute:job)
     }
     private func scanMedia(){
-        guard visible,!formatting else {return}
+        guard visible,!formatting,!journalActive else {return}
         if inventoryScanning {inventoryPending=true;return}
         inventoryScanning=true
         DispatchQueue.global(qos:.userInitiated).async {
@@ -95,7 +162,7 @@ final class Session: ObservableObject {
             DispatchQueue.main.async {
                 self.inventoryScanning=false
                 if self.inventoryPending {self.inventoryPending=false;self.updateMedia(delay:0);return}
-                guard self.visible,!self.formatting else {return}
+                guard self.visible,!self.formatting,!self.journalActive else {return}
                 self.mediaError=result==nil
                 self.physical=result ?? []
                 self.pendingCard=Inventory.cardInReader() == true
@@ -110,6 +177,7 @@ final class Session: ObservableObject {
         guard !busy,!installingUpdate,!refreshing,!configuring,visible,
               external.contains(where:{$0.stamp==target.stamp}),request.valid(for:target)
         else {issue=Failure(.changed);return}
+        resetJournal()
         formatting=true;formatted=false;finished=false;issue=nil
         withheldRoot=(target.id,target.token)
         DispatchQueue.global(qos:.userInitiated).async {
@@ -314,6 +382,10 @@ final class Session: ObservableObject {
                             for d in found where d.id==root.id || d.id.hasPrefix(root.id+"s") {self.rule.mark(d)}
                         } else {self.withheldRoot=nil;self.formatted=false}
                     }
+                    if let d=self.device,!found.contains(where:{$0.id==d.id && $0.token==d.token}) {
+                        self.resetJournal()
+                        if found.contains(where:{$0.id==d.id}) {self.clearJournalFailure()}
+                    }
                     if self.disks != found {self.disks=found}
                     if self.approvedTokens != approvals {self.approvedTokens=approvals}
                     if self.scanFailure != nil {self.scanFailure=nil}
@@ -343,6 +415,7 @@ final class Session: ObservableObject {
         }
         guard !installingUpdate, !busy, !refreshing, proposed==device else { return }
         guard readOnly ? proposed.foreign : proposed.hasWriteAccess else {return}
+        resetJournal()
         var chosen = proposed
         chosen.readOnly=readOnly
         chosen.namingLanguage = .current
@@ -502,7 +575,8 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(item)
         }
         add("MountPoint "+appVersion)
-        if model.formatting { add(tr(.formatting)) }
+        if model.journalActive,let state=model.journalStatus {add(tr(state))}
+        else if model.formatting { add(tr(.formatting)) }
         else if let d=model.session {
             add(d.label+"  "+tr(model.closing ? .ejecting : (model.destination == nil ? .connecting : d.readOnly ? .readonly : .writable)))
         } else if !model.error.isEmpty { add(tr(.check)) }
@@ -592,7 +666,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func applicationDidBecomeActive(_ notification:Notification) { model.refreshLogin() }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if model.formatting {show();return .terminateCancel}
+        if model.formatting || model.journalActive {show();return .terminateCancel}
         if model.installingUpdate {
             updates.progress?.window.makeKeyAndOrderFront(nil)
             return .terminateCancel
@@ -777,6 +851,35 @@ final class FormatFields:ObservableObject {
     @Published var name=""
     @Published var proof=""
 }
+final class JournalConsent:ObservableObject { @Published var backup=false }
+struct JournalSheet:View {
+    @ObservedObject var model:DashboardModel
+    let disk:Disk
+    @StateObject private var consent=JournalConsent()
+    var body:some View {
+        VStack(alignment:.leading,spacing:16) {
+            Label(tr(.journalRepair),systemImage:"externaldrive.badge.exclamationmark")
+                .font(.title2.bold()).fixedSize(horizontal:false,vertical:true)
+            Text(verbatim:disk.title).font(.headline).lineLimit(2).truncationMode(.middle)
+            Text(verbatim:disk.medium+"   "+disk.id+"   "+amount(disk.size)).foregroundStyle(.secondary)
+            Label(tr(.journalWarning),systemImage:"exclamationmark.triangle.fill")
+                .foregroundStyle(warningInk).fixedSize(horizontal:false,vertical:true)
+            Toggle(isOn:$consent.backup) {
+                Text(tr(.journalBackup)).fixedSize(horizontal:false,vertical:true)
+            }.toggleStyle(.checkbox)
+            HStack {
+                Spacer()
+                Button(tr(.cancel)) {model.journalTarget=nil}.keyboardShortcut(.cancelAction)
+                Button(tr(.journalRepair),role:.destructive) {
+                    model.repairJournal(disk,backup:consent.backup)
+                    model.journalTarget=nil
+                }.disabled(!consent.backup || model.busy || model.refreshing || model.installingUpdate ||
+                           model.device?.token != disk.token || model.journalStatus != .journalReady)
+            }.controlSize(.large)
+        }.padding(22).frame(width:492).background(Color(nsColor:.windowBackgroundColor))
+    }
+}
+
 struct FormatSheet:View {
     @ObservedObject var model:DashboardModel
     let disk:ExternalDrive
@@ -905,7 +1008,9 @@ struct Dashboard:View {
         tr(model.closing ? .ejecting : model.destination != nil ? (model.session?.readOnly==true ? .readonly : .writable) : model.busy ? .connecting : model.device?.foreign==true ? .unmounted : .readonly)
     }
     @ViewBuilder private var access: some View {
-        if model.closing || (model.busy && model.destination == nil) {
+        if model.journalActive {
+            if model.journalStatus == .journalChecking {Label(tr(.readonly),systemImage:"lock").foregroundStyle(.secondary)}
+        } else if model.closing || (model.busy && model.destination == nil) {
             HStack(spacing:6) { ProgressView().controlSize(.small); Text(accessTitle) }
         } else {
             let writable=model.destination != nil && model.session?.readOnly != true
@@ -1086,8 +1191,11 @@ struct Dashboard:View {
         }
     }
     private var guidance: some View {
-        Group {
-            if model.formatting {
+        VStack(alignment:.leading,spacing:9) {
+            if let state=model.journalStatus {
+                Label(tr(state),systemImage:model.journalActive ? "hourglass":"checkmark.circle.fill")
+                    .foregroundStyle(model.journalActive ? Color.secondary:successInk)
+            } else if model.formatting {
                 Label(tr(.formatting),systemImage:"hourglass").foregroundStyle(.secondary)
             } else if model.formatted && model.error.isEmpty && !model.busy {
                 Label(tr(.formatDone),systemImage:"checkmark.circle.fill").foregroundStyle(successInk)
@@ -1110,11 +1218,22 @@ struct Dashboard:View {
             } else {
                 Label(tr(.idle),systemImage:"info.circle").foregroundStyle(.secondary)
             }
+            if let disk=model.device,disk.canCheckJournal,!model.busy {
+                if model.journalStatus == .journalReady {
+                    Button {model.journalTarget=disk} label:{
+                        Label(tr(.journalRepair)+"…",systemImage:"wrench.and.screwdriver")
+                    }.disabled(model.refreshing)
+                } else if model.journalStatus == nil {
+                    Button {model.checkJournal(disk)} label:{
+                        Label(tr(.journalCheck)+"…",systemImage:"doc.text.magnifyingglass")
+                    }.buttonStyle(.link).disabled(model.refreshing)
+                }
+            }
         }.font(.callout).fixedSize(horizontal:false,vertical:true).frame(maxWidth:.infinity,alignment:.leading)
     }
     private var buttons: some View {
         HStack(spacing:9) {
-            if model.formatting {
+            if model.formatting || model.journalActive {
                 ProgressView().controlSize(.small)
             } else if model.device==nil,let d=model.external.first {
                 if d.restriction==nil {
@@ -1181,8 +1300,9 @@ struct Dashboard:View {
         }
         .frame(width:Self.width)
         .background(Color(nsColor:.windowBackgroundColor))
-        .disabled(model.installingUpdate || model.formatting)
+        .disabled(model.installingUpdate || model.formatting || model.journalActive)
         .id(model.language)
+        .sheet(item:$model.journalTarget) {disk in JournalSheet(model:model,disk:disk)}
         .sheet(isPresented:$model.listing) {MediaList(model:model)}
         .sheet(item:Binding(get:{model.listing ? nil:model.eraseTarget},set:{if !model.listing {model.eraseTarget=$0}})) {disk in
             FormatSheet(model:model,disk:disk)

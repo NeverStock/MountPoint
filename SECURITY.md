@@ -6,6 +6,8 @@ The installer binds the privileged service to the active console account on the 
 
 The service passes a checked descriptor to the appropriate driver. Account changes, client rebuilds, unsupported layouts and missing approvals can prevent access. A manually requested session can use the macOS authorization dialog. The app does not store a password.
 
+**NTFS journal recovery changes filesystem metadata.** The preview uses a read-only handle and a disposable snapshot in guest memory. The app requires a successful preview for the same insertion, confirmation of a current backup and a separate exclusive open before it writes. The automatic drive service cannot initiate recovery. If recovery fails after writes begin, changes may persist. Keep the drive connected until completion. See [supported layouts and limits](docs/1.5.0.md#supported-volumes-and-limits).
+
 **Formatting erases the entire drive.** Automatic mounting and the drive service cannot initiate formatting. MountPoint requires a typed confirmation code and rechecks the device identity and partition layout before asking macOS to replace the partition map. Do not swap drives during the operation. macOS may ask for authorization after the old layout is gone. Cancelling at that point cannot restore it. See the [formatting limits](docs/1.4.0.md#format-a-drive).
 
 macOS may classify the local NTFS transport as a network volume. The network volumes permission is broad. The optional service may also require Full Disk Access. The application itself does not require Full Disk Access. The Linux guest has no network interface and no shared host folders.

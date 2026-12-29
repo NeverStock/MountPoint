@@ -93,6 +93,11 @@ static int open_checked(const char *disk,unsigned long long token,unsigned long 
     if(!getuid() || geteuid()!=getuid() || !token || identify(disk)!=token)return -1;
     snprintf(node,sizeof(node),block ? "/dev/%s" : "/dev/r%s",disk);
     int flags=(readonly ? O_RDONLY:O_RDWR)|O_EXCL;
+#ifdef MP_JOURNAL
+    // The preview only reads the existing native read-only mount. A commit
+    // still requires an unmounted volume and an exclusive descriptor.
+    if (readonly) flags=O_RDONLY;
+#endif
     struct stat before,after,st;
     if(lstat(node,&before) || !(block ? S_ISBLK(before.st_mode):S_ISCHR(before.st_mode)))return -1;
     int fd=-1;
@@ -120,5 +125,25 @@ int open_volume(const char *disk,unsigned long long token,unsigned long long len
 #ifdef MP_FORMAT
 int open_format(const char *disk,unsigned long long token,unsigned long long length,int block) {
     return open_checked(disk,token,length,0,0,block);
+}
+#endif
+
+#ifdef MP_JOURNAL
+#include "../Repair/Host.h"
+#include "../SDPolicy.c"
+// Never ask the automatic mounting service for repair access.
+int bridge_access(int action,const char *bsd,uint64_t token,int *fd) {return NT_DENIED;}
+int open_journal(const char *disk,uint64_t token,uint64_t length,int preview) {
+    struct Identity before={0},after={0};
+    int action=preview ? NT_MATCH : NT_ACCESS;
+    if (!describe(disk,action,&before) || before.family!=NTFS || before.whole ||
+        before.token!=token || before.block!=512 || before.size!=length) return -1;
+    int fd=open_checked(disk, token, length, preview, 0, 0);
+    if (fd<0) return -1;
+    uint32_t sector=0;
+    if (!describe(disk,action,&after) || before.token!=after.token || before.parent!=after.parent ||
+        before.dev!=after.dev || after.family!=NTFS || after.whole || after.size!=length ||
+        ioctl(fd,DKIOCGETBLOCKSIZE,&sector) || sector!=512) {close(fd);return -1;}
+    return fd;
 }
 #endif

@@ -13,6 +13,8 @@ import SwiftUI
 struct PanelState: Codable {
     let external:[ExternalDrive]
     let mediaError:Bool,formatting:Bool,formatted:Bool
+    let journalStatus:Phrase?
+    var journalActive:Bool {journalStatus == .journalChecking || journalStatus == .journalWorking}
     let disks: [Disk]
     let selected: String
     let refreshing: Bool
@@ -34,7 +36,7 @@ struct PanelState: Codable {
     let language: Language
     let error: String
     let scanIssue: String
-    var busy: Bool { session != nil || formatting }
+    var busy: Bool { session != nil || formatting || journalActive }
     var device: Disk? { session ?? disks.first { $0.id == selected } }
 }
 
@@ -44,6 +46,7 @@ private enum Presentation: Codable {
     case notice(PanelState, String)
 }
 private enum Action: Codable {
+    case journalCheck(String),journalRepair(String,Bool)
     case format(ExternalDrive,FormatRequest)
     case checkRelease
     case select(String,String), language(Language), refresh
@@ -120,7 +123,7 @@ typealias DashboardModel = Session
 #endif
 extension PanelState {
     init(_ s:Session) {
-        self.init(external:s.external,mediaError:s.mediaError,formatting:s.formatting,formatted:s.formatted,disks:s.disks, selected:s.selected, refreshing:s.refreshing,
+        self.init(external:s.external,mediaError:s.mediaError,formatting:s.formatting,formatted:s.formatted,journalStatus:s.journalStatus,disks:s.disks, selected:s.selected, refreshing:s.refreshing,
                   session:s.session, destination:s.destination, closing:s.closing,
                   ejected:s.ejected, finished:s.finished, detached:s.detached, policy:s.policy,
                   installingUpdate:s.installingUpdate, checkingRelease:s.checkingRelease, newVersion:s.newVersion,
@@ -193,6 +196,10 @@ final class PanelHost {
         let m=model
         // Tokens identify the insertion, not just the reusable BSD device name.
         switch action {
+        case .journalCheck(let token):
+            if let disk=m.device,disk.token==token {m.checkJournal(disk)}
+        case .journalRepair(let token,let backup):
+            if let disk=m.device,disk.token==token {m.repairJournal(disk,backup:backup)}
         case .format(let disk,let request):
             guard m.remoteDialog,!m.busy,let selected=m.external.first(where:{$0.stamp==disk.stamp}) else {
                 m.issue=Failure(.changed);return
@@ -227,6 +234,9 @@ final class DashboardModel: ObservableObject {
     @Published var help=false
     @Published var promptOnly=false
     @Published var listing=false
+    @Published var journalTarget:Disk? {didSet {dialogChanged()}}
+    func checkJournal(_ disk:Disk){send(.journalCheck(disk.token))}
+    func repairJournal(_ disk:Disk,backup:Bool){send(.journalRepair(disk.token,backup))}
     @Published var eraseTarget:ExternalDrive? {didSet {dialogChanged()}}
     func format(_ drive:ExternalDrive,_ request:FormatRequest){send(.format(drive,request))}
     @Published var configuring=false { didSet {dialogChanged()} }
@@ -240,11 +250,12 @@ final class DashboardModel: ObservableObject {
     subscript<T>(dynamicMember key:KeyPath<PanelState,T>)->T {state[keyPath:key]}
     func apply(_ snapshot:PanelState) {
         state=snapshot
+        if let target=journalTarget,target.token != state.device?.token || state.journalStatus != .journalReady {journalTarget=nil}
         if let target=eraseTarget,!state.external.contains(where:{$0.stamp==target.stamp}) {eraseTarget=nil}
         if let confirmation, confirmation.token != state.device?.token { self.confirmation=nil }
         if case let .selected(token,_) = changeRequest?.scope, token != state.device?.token {changeRequest=nil}
     }
-    private func dialogChanged() {send(.dialog(confirmation != nil || configuring || changeRequest != nil || eraseTarget != nil))}
+    private func dialogChanged() {send(.dialog(confirmation != nil || configuring || changeRequest != nil || journalTarget != nil || eraseTarget != nil))}
     var selected:String {
         get {state.selected}
         set {if let d=state.disks.first(where:{$0.id==newValue}) {send(.select(newValue,d.token))}}

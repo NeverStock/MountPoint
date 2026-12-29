@@ -186,3 +186,17 @@
 "confirmHint" = "請輸入以下內容以確認";
 "activeDrive" = "請先結束目前的工作階段。重新連接前請選取手動模式。";
 "readySystem" = "原生宗卷由 macOS 管理。MountPoint 規則只適用於支援的格式。";
+"journalHint" = "無法啟用寫入。你可以檢查 NTFS 日誌，這項操作不會更改磁碟上的資料。";
+"journalCheck" = "檢查 NTFS 日誌";
+"journalChecking" = "正在記憶體中測試日誌復原。磁碟目前為唯讀模式。";
+"journalClean" = "NTFS 日誌正常，無需更改。";
+"journalUnsafe" = "無法安全地復原此宗卷的日誌。請備份檔案，並在 Windows 中檢查磁碟。";
+"journalReady" = "記憶體中的復原測試已通過。磁碟未經任何更改。";
+"journalRepair" = "復原 NTFS 日誌";
+"journalWarning" = "請關閉所有檔案。MountPoint 將卸載此宗卷並修改 NTFS 中繼資料，可能導致資料遺失。復原完成前，請勿中斷磁碟連線。";
+"journalBackup" = "我已備份重要檔案，且備份為最新版本";
+"journalWorking" = "正在復原 NTFS 日誌。請勿中斷磁碟連線。";
+"journalDone" = "日誌正常。現在可以嘗試啟用寫入權限。";
+"journalFailed" = "無法確認復原是否成功。宗卷可能已被修改。請維持唯讀模式，並在 Windows 中檢查宗卷。";
+"journalRestore" = "無法以唯讀模式重新掛載宗卷。請重新連接磁碟，並在寫入前檢查磁碟。";
+"journalOpen" = "無法取用宗卷。請關閉開啟的檔案後再試一次。";

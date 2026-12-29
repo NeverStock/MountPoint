@@ -50,7 +50,7 @@ def main():
         shutil.copy2(contents/'Helpers/FormatVolume',base/'Helpers/FormatVolume')
         (base/'Resources').symlink_to(contents/'Resources',target_is_directory=True)
         subprocess.run(['swiftc','-swift-version','5','-target','arm64-apple-macosx26.0',
-            '-D','FORMAT_LAB','-D','BRIDGE_IMAGE_TEST','Inventory.swift','Language.swift',
+            '-D','FORMAT_LAB','-D','BRIDGE_IMAGE_TEST','Inventory.swift','Journal.swift','Language.swift',
             'Partition.swift','Volume.swift','MountRules.swift','Bridge.swift','Panel.swift',
             'tests/FormatLab.swift','-o',exe],check=True,cwd=src)
         for fmt,kind in [('NTFS','ntfs'),('ext4',None),('ExFAT','exfat'),('FAT32','msdos'),('JHFS+','hfs')]:

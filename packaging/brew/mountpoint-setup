@@ -5,7 +5,7 @@ set -euo pipefail
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 unset CDPATH
 base=$(cd "$(dirname "$0")" && pwd -P)
-version=1.4.0
+version=1.5.0
 pkg="MountPoint-$version-arm64-LOCAL.pkg"
 remove="Remove-$pkg"
 fail(){ printf '%s\n' "$*" >&2; exit 1; }
@@ -32,7 +32,7 @@ esac
 [[ ! -e "$HOME/Applications/MountPoint.app" && ! -L "$HOME/Applications/MountPoint.app" ]] ||
     fail 'A development copy exists in ~/Applications. Leave it untouched and test on a separate Mac.'
 [[ ! -e /Volumes/MountPoint && ! -L /Volumes/MountPoint ]] || fail 'Eject the active MountPoint drive first.'
-if pgrep -x 'BridgeEngine|FinderVolume|LinuxVolume|FormatVolume|MountPoint|MountPointWindow' >/dev/null ||
+if pgrep -x 'BridgeEngine|FinderVolume|LinuxVolume|FormatVolume|JournalVolume|MountPoint|MountPointWindow' >/dev/null ||
    launchctl print system/local.mountpoint.sdaccess.v122 >/dev/null 2>&1 ||
    launchctl print system/local.mountpoint.sdaccess >/dev/null 2>&1;then
     fail 'Eject all drives and choose Prepare for update or Prepare for removal in the MountPoint menu. Quit the app before continuing.'

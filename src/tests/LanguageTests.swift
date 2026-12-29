@@ -60,6 +60,8 @@ struct LanguageTests {
         check(size.width>120 && size.width<=581 && size.height>25 && size.height<=725,"unexpected size \(name) \(size)")
         window.setContentSize(size)
         host.layoutSubtreeIfNeeded()
+        if ProcessInfo.processInfo.environment["MP_JOURNAL_PREVIEWS"]=="1" &&
+            !name.contains("-journal") {window.close();return}
         if ProcessInfo.processInfo.environment["MP_MEDIA_PREVIEWS"]=="1" &&
             !["-format","-native","-media","-reader"].contains(where:name.hasSuffix) {window.close();return}
         let bitmap=host.bitmapImageRepForCachingDisplay(in:host.bounds)!
@@ -405,6 +407,27 @@ struct LanguageTests {
             try snapshot(FormatSheet(model:demo,disk:sd),prefix+"format")
             try snapshot(MediaList(model:demo),prefix+"media")
             demo.external=[]
+            let nt=Disk(id:"disk4s2",token:"42",bus:"USB",name:"Untitled",mount:"/Volumes/Untitled",size:256042336256,free:150700000000,partition:UUID(),physical:true,removable:false,volumeUUID:UUID())
+            demo.disks=[nt];demo.selected=nt.id
+            if nt.canCheckJournal {
+                let receipt=JournalTicket(disk:nt,root:sd,offset:1048576,signature:42)
+                check(receipt.valid(nt),"current NTFS insertion")
+                var changed=nt
+                changed.volumeUUID=UUID()
+                check(!receipt.valid(changed),"rejected changed NTFS identity")
+                changed=nt;changed.hasWriteAccess=false
+                check(!changed.canCheckJournal,"physical write protection")
+            }
+            demo.issue=Failure(.ntfsCheck)
+            try snapshot(Dashboard(model:demo),prefix+"journalCheck",true)
+            demo.issue=nil
+            demo.journalStatus = .journalReady
+            try snapshot(Dashboard(model:demo),prefix+"journalReady")
+            try snapshot(JournalSheet(model:demo,disk:nt),prefix+"journal",true)
+            demo.journalStatus=nil
+            demo.issue=Failure(.journalUnsafe)
+            demo.selected="disk5s2"
+            check(demo.issue==nil,"clear stale journal guidance when changing drives")
             var part=Disk(id:"disk4s1",token:"4",bus:"USB",name:"MountPoint disk4s1",mount:"",size:size,free:-1,partition:UUID(),physical:true,removable:true,family:"Linux")
             demo.disks=[part];demo.selected=part.id
             demo.approvedTokens=[part.token]

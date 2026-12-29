@@ -1,0 +1,68 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# The host has already checked the NTFS journal on the partition fd.
+export PATH=/bin
+trap 'poweroff -f' EXIT
+set -eu
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+exec </dev/hvc0 >/dev/hvc0 2>&1
+for m in virtio_blk rng-core virtio-rng nls_utf8 ntfs3; do
+    insmod "/lib/modules/$m.ko"
+done
+[ -b /dev/vda ]
+mode=
+sector=
+for arg in $(cat /proc/cmdline); do
+    case "$arg" in
+        mp_preview=1|mp_commit=1) [ -z "$mode" ]; mode=$arg ;;
+        journal_sector=*) [ -z "$sector" ]; sector=${arg#journal_sector=} ;;
+        mp_*) exit 1 ;;
+    esac
+done
+case "$mode" in
+    mp_preview=1)
+        grep -qx 1 /sys/block/vda/ro
+        for m in loop dm-mod dm-bufio dm-snapshot; do insmod "/lib/modules/$m.ko"; done
+        mount -t tmpfs -o size=192m,nodev,nosuid,noexec tmpfs /tmp
+        truncate -s 201326592 /tmp/overlay
+        losetup /dev/loop0 /tmp/overlay
+        snapshot create
+        disk=/dev/dm-0
+        ;;
+    mp_commit=1)
+        grep -qx 0 /sys/block/vda/ro
+        disk=/dev/vda
+        ;;
+    *) exit 1 ;;
+esac
+# Skip guest boot messages and do not forward disk-controlled strings from
+# dmesg to the serial protocol.
+dmesg -c >/dev/null
+# Only normal driver replay is allowed. Never force a dirty volume.
+mount -t ntfs3 -o rw,nodev,nosuid,noexec,noatime,iocharset=utf8 "$disk" /mnt
+rw=0
+if grep -q "^$disk /mnt ntfs3 rw," /proc/mounts; then rw=1; fi
+sync
+umount /mnt
+sync
+[ "$rw" = 1 ]
+if [ "$mode" = mp_preview=1 ]; then
+    snapshot verify "$sector"
+    mount -t ntfs3 -o ro,nodev,nosuid,noexec,noatime,iocharset=utf8 "$disk" /mnt
+    grep -q "^$disk /mnt ntfs3 ro," /proc/mounts
+    umount /mnt
+    sync
+    snapshot check
+fi
+dmesg > /tmp/messages
+# Fail closed on any NTFS diagnostic or block error, including delayed writes.
+rc=0
+grep -Eiq 'ntfs|vda|dm-0|device-mapper|I/O error|blk_update_request|buffer error|writeback|warning:|BUG:' /tmp/messages || rc=$?
+[ "$rc" = 1 ]
+if [ "$mode" = mp_preview=1 ]; then
+    echo MP_PREVIEW_COMPLETE
+else
+    echo MP_REPLAY_COMPLETE
+fi

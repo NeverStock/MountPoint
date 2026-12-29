@@ -20,7 +20,7 @@ chmod -R a+rX,go-w "$app"
 codesign --verify --deep --strict "$app"
 cmp "$job.v122.plist" "$cs/Library/LaunchDaemons/$job.v122.plist"
 version=$(plutil -extract CFBundleShortVersionString raw "$cs/Info.plist")
-[[ $version = 1.4.0 ]]
+[[ $version = 1.5.0 ]]
 label="-$version-arm64-LOCAL"
 sign=(-s - --timestamp=none)
 product=(--resources "$resources")
@@ -31,7 +31,7 @@ if [[ ${MODE:-local} == release ]];then
   label="-$version-arm64"
   for name in BridgeEngine FinderVolume;do codesign -f "${sign[@]}" --options runtime "$cs/Helpers/$name";done
   codesign -f "${sign[@]}" --options runtime --entitlements Linux/vm.plist "$cs/Helpers/LinuxVolume"
-  codesign -f "${sign[@]}" --options runtime --entitlements Linux/vm.plist "$cs/Helpers/FormatVolume"
+  for name in FormatVolume JournalVolume;do codesign -f "${sign[@]}" --options runtime --entitlements Linux/vm.plist "$cs/Helpers/$name";done
   codesign -f "${sign[@]}" --options runtime "$cs/Helpers/MountPointWindow.app"
   codesign -f "${sign[@]}" --options runtime "$app"
   codesign --verify --deep --strict -R='anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' "$app"

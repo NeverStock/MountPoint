@@ -186,3 +186,17 @@
 "confirmHint" = "Para confirmar, digite";
 "activeDrive" = "Encerre a sessão ativa e selecione o modo manual antes de reconectar o disco.";
 "readySystem" = "O macOS gerencia os volumes nativos. As regras do MountPoint só valem para formatos compatíveis.";
+"journalHint" = "Não foi possível ativar a gravação. Você pode verificar o diário NTFS sem alterar a unidade.";
+"journalCheck" = "Verificar o diário do NTFS";
+"journalChecking" = "Testando a recuperação do diário na memória. O disco está em modo somente leitura.";
+"journalClean" = "O diário do NTFS está íntegro. Nenhuma alteração é necessária.";
+"journalUnsafe" = "Não é possível recuperar o diário deste volume com segurança. Faça um backup dos arquivos e verifique o disco no Windows.";
+"journalReady" = "O teste na memória foi bem-sucedido. O disco não foi alterado.";
+"journalRepair" = "Recuperar o diário do NTFS";
+"journalWarning" = "Feche todos os arquivos. O MountPoint desmontará este volume e alterará os metadados do NTFS. Pode haver perda de dados. Mantenha o disco conectado até a conclusão da recuperação.";
+"journalBackup" = "Tenho um backup atualizado dos meus arquivos importantes";
+"journalWorking" = "Recuperando o diário do NTFS. Mantenha o disco conectado.";
+"journalDone" = "O diário está íntegro. Agora você pode tentar ativar a gravação.";
+"journalFailed" = "Não foi possível verificar a recuperação. O volume pode ter sido alterado. Mantenha-o em modo somente leitura e verifique-o no Windows.";
+"journalRestore" = "Não foi possível montar o volume novamente para leitura. Reconecte o disco e verifique-o antes de gravar dados.";
+"journalOpen" = "Não foi possível acessar o volume. Feche os arquivos abertos e tente de novo.";

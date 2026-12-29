@@ -4,7 +4,9 @@
 
 MountPoint connects NTFS, ext2/3/4, Btrfs, XFS and ZFS volumes to Finder. MountPoint requires **Apple silicon and macOS 26 or newer**. NTFS uses FUSE-T and FSKit. Other formats run in a small Linux VM on demand and have experimental write support. Test with backed-up media. Start in manual mode.
 
-MountPoint also shows unavailable volumes and can format eligible drives as exFAT, FAT32, Mac OS Extended (Journaled), NTFS or ext4. **Formatting erases the entire drive.** Read the [formatting instructions](https://github.com/@OWNER@/MountPoint/blob/v@VERSION@/docs/@VERSION@.md#format-a-drive) and back up your files first.
+MountPoint also shows unavailable volumes and can format eligible drives as exFAT, FAT32, Mac OS Extended (Journaled), NTFS or ext4. **Formatting erases the entire drive.** Read the [formatting instructions](https://github.com/@OWNER@/MountPoint/blob/v@VERSION@/docs/1.4.0.md#format-a-drive) and back up your files first.
+
+For a read-only NTFS drive, [check the journal](https://github.com/@OWNER@/MountPoint/blob/v@VERSION@/docs/@VERSION@.md#check-and-recover-an-ntfs-journal) to test recovery in memory. Back up important files before you approve any changes to the drive.
 
 ## Install
 

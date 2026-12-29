@@ -186,3 +186,17 @@
 "confirmHint" = "Gib zur Bestätigung Folgendes ein";
 "activeDrive" = "Beende zuerst die Sitzung. Wähle vor dem erneuten Anschließen den manuellen Modus.";
 "readySystem" = "macOS verwaltet native Volumes. MountPoint-Regeln gelten nur für unterstützte Formate.";
+"journalHint" = "Der Schreibzugriff ist nicht möglich. Sie können das NTFS-Journal prüfen, ohne das Laufwerk zu verändern.";
+"journalCheck" = "NTFS-Journal prüfen";
+"journalChecking" = "Die Wiederherstellung wird im Arbeitsspeicher getestet. Auf das Laufwerk kann nur lesend zugegriffen werden.";
+"journalClean" = "Das NTFS-Journal ist in Ordnung. Keine Änderungen erforderlich.";
+"journalUnsafe" = "Das Journal dieses Volumes lässt sich nicht sicher wiederherstellen. Sichere deine Dateien und prüfe das Laufwerk in Windows.";
+"journalReady" = "Der Test im Arbeitsspeicher war erfolgreich. Das Laufwerk wurde nicht verändert.";
+"journalRepair" = "NTFS-Journal wiederherstellen";
+"journalWarning" = "Schließe alle Dateien. MountPoint deaktiviert dieses Volume und ändert die NTFS-Metadaten. Daten können verloren gehen. Lass das Laufwerk bis zum Abschluss der Wiederherstellung angeschlossen.";
+"journalBackup" = "Ich habe ein aktuelles Backup meiner wichtigen Dateien";
+"journalWorking" = "Das NTFS-Journal wird wiederhergestellt. Lass das Laufwerk angeschlossen.";
+"journalDone" = "Das Journal ist in Ordnung. Du kannst jetzt versuchen, den Schreibzugriff zu aktivieren.";
+"journalFailed" = "Die Wiederherstellung konnte nicht bestätigt werden. Das Volume wurde möglicherweise verändert. Lass es schreibgeschützt und prüfe es in Windows.";
+"journalRestore" = "Das Volume konnte nicht erneut zum Lesen aktiviert werden. Schließe das Laufwerk erneut an und prüfe es vor dem Schreiben.";
+"journalOpen" = "Kein Zugriff auf das Volume. Schließe alle offenen Dateien und versuche es erneut.";

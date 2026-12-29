@@ -186,3 +186,17 @@
 "confirmHint" = "Onaylamak için yazın";
 "activeDrive" = "Etkin oturumu bitirin. Yeniden bağlamadan önce elle bağlantıyı seçin.";
 "readySystem" = "Yerel biçimleri macOS yönetir. MountPoint kuralları yalnızca desteklenen biçimler için geçerlidir.";
+"journalHint" = "Yazma etkinleştirilemedi. Sürücüde değişiklik yapmadan NTFS günlüğünü denetleyebilirsiniz.";
+"journalCheck" = "NTFS günlüğünü denetle";
+"journalChecking" = "Günlük kurtarma işlemi bellekte deneniyor. Disk salt okunur durumda.";
+"journalClean" = "NTFS günlüğünde sorun yok. Değişiklik gerekmiyor.";
+"journalUnsafe" = "Bu birimin günlüğü güvenle kurtarılamıyor. Dosyalarınızı yedekleyin ve diski Windows’ta denetleyin.";
+"journalReady" = "Bellekteki deneme başarılı oldu. Diskte hiçbir değişiklik yapılmadı.";
+"journalRepair" = "NTFS günlüğünü kurtar";
+"journalWarning" = "Tüm dosyaları kapatın. MountPoint bu birimi ayıracak ve NTFS üst verilerini değiştirecek. Veri kaybı yaşanabilir. Kurtarma tamamlanana kadar diskin bağlantısını kesmeyin.";
+"journalBackup" = "Önemli dosyalarımın güncel bir yedeği var";
+"journalWorking" = "NTFS günlüğü kurtarılıyor. Diskin bağlantısını kesmeyin.";
+"journalDone" = "Günlükte sorun yok. Şimdi yazma erişimini açmayı deneyebilirsiniz.";
+"journalFailed" = "Kurtarma doğrulanamadı. Birimde değişiklik yapılmış olabilir. Birimi salt okunur durumda bırakın ve Windows’ta denetleyin.";
+"journalRestore" = "Birim okuma için yeniden bağlanamadı. Diski yeniden bağlayın ve yazmadan önce denetleyin.";
+"journalOpen" = "Birime erişilemedi. Açık dosyaları kapatıp yeniden deneyin.";

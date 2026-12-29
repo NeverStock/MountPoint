@@ -186,3 +186,17 @@
 "confirmHint" = "Aby potwierdzić, wpisz";
 "activeDrive" = "Zakończ sesję i wybierz tryb ręczny przed ponownym podłączeniem.";
 "readySystem" = "macOS obsługuje woluminy natywne. Reguły MountPoint dotyczą tylko obsługiwanych formatów.";
+"journalHint" = "Nie udało się włączyć zapisu. Możesz sprawdzić dziennik NTFS bez wprowadzania zmian na dysku.";
+"journalCheck" = "Sprawdź dziennik NTFS";
+"journalChecking" = "Trwa próba odzyskania dziennika w pamięci. Dysk jest dostępny tylko do odczytu.";
+"journalClean" = "Dziennik NTFS jest w dobrym stanie. Zmiany nie są potrzebne.";
+"journalUnsafe" = "Nie można bezpiecznie odzyskać dziennika tego woluminu. Utwórz kopię zapasową plików i sprawdź dysk w systemie Windows.";
+"journalReady" = "Próba w pamięci zakończyła się pomyślnie. Na dysku nic się nie zmieniło.";
+"journalRepair" = "Odzyskaj dziennik NTFS";
+"journalWarning" = "Zamknij wszystkie pliki. MountPoint odmontuje ten wolumin i zmieni metadane NTFS. Istnieje ryzyko utraty danych. Nie odłączaj dysku do zakończenia odzyskiwania.";
+"journalBackup" = "Mam aktualną kopię zapasową ważnych plików";
+"journalWorking" = "Trwa odzyskiwanie dziennika NTFS. Nie odłączaj dysku.";
+"journalDone" = "Dziennik jest w dobrym stanie. Możesz teraz spróbować włączyć zapis.";
+"journalFailed" = "Nie udało się potwierdzić odzyskania dziennika. Zawartość woluminu mogła się zmienić. Pozostaw wolumin w trybie tylko do odczytu i sprawdź go w systemie Windows.";
+"journalRestore" = "Nie udało się ponownie zamontować woluminu do odczytu. Podłącz dysk ponownie i sprawdź go przed zapisem.";
+"journalOpen" = "Nie udało się uzyskać dostępu do woluminu. Zamknij otwarte pliki i spróbuj ponownie.";

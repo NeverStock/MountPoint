@@ -15,7 +15,7 @@ python3 stage.py
 clang -Wall -Werror -O2 -fblocks lab-source/PlaceChecks.c -o "$cs/Helpers/Watcher"
 bash lab-source/frontend.sh "$cs/Helpers/FinderVolume"
 cd ../src
-swiftc -swift-version 5 -target arm64-apple-macosx26.0 -D BRIDGE_IMAGE_TEST -O Bridge.swift Panel.swift Language.swift Partition.swift Inventory.swift "$b/lab-source/Volume.swift" MountRules.swift "$b/Harness.swift" -o "$cs/MacOS/MountPoint"
+swiftc -swift-version 5 -target arm64-apple-macosx26.0 -D BRIDGE_IMAGE_TEST -O Bridge.swift Panel.swift Language.swift Partition.swift Inventory.swift Journal.swift "$b/lab-source/Volume.swift" MountRules.swift "$b/Harness.swift" -o "$cs/MacOS/MountPoint"
 cd "$b"
 for id in 1 2; do
  img="$PWD/trial$id.img"

@@ -17,7 +17,7 @@ def privacy(root):
     for p in root.rglob('*'):
         if not p.is_file():continue
         data=p.read_bytes()
-        if p.name in ('Guest.cpio.gz','Format.cpio.gz'):data=gzip.decompress(data)
+        if p.name in ('Guest.cpio.gz','Format.cpio.gz','Repair.cpio.gz'):data=gzip.decompress(data)
         assert not any(x in data for x in avoid),p
 def extract(pkg,root,expected):
     run('pkgutil','--expand-full',pkg,root)
@@ -136,11 +136,12 @@ with tempfile.TemporaryDirectory(prefix='MP-Package-',dir='/private/tmp') as tmp
     setup=(P(__file__).resolve().parents[1]/'Setup.swift').read_text()
     rule=re.search(r'static let hostRule = #"(.*?)"#',setup)[1]
     verify(ft,rule)
-    assert plistlib.loads((app/'Contents/Info.plist').read_bytes())['CFBundleShortVersionString']=='1.4.0'
-    formatter=app/'Contents/Helpers/FormatVolume'
-    verify(formatter)
-    assert cdh(formatter) not in job.read_bytes(), 'Do not grant the formatter unattended service access'
-    assert (app/'Contents/Resources/Linux/Format.cpio.gz').is_file()
+    assert plistlib.loads((app/'Contents/Info.plist').read_bytes())['CFBundleShortVersionString']=='1.5.0'
+    for tool,guest in [('FormatVolume','Format'),('JournalVolume','Repair')]:
+        binary=app/'Contents/Helpers'/tool
+        verify(binary)
+        assert cdh(binary) not in job.read_bytes(), f'Do not grant {tool} unattended service access'
+        assert (app/'Contents/Resources/Linux'/(guest+'.cpio.gz')).is_file()
     for name in ('BridgeEngine','LinuxVolume'):
         assert cdh(app/'Contents/Helpers'/name) in job.read_bytes(),name
     for path in [src/'main.pkg/Scripts/postinstall',rem/'remove.pkg/Scripts/postinstall']:

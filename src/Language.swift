@@ -141,6 +141,8 @@ struct Failure: LocalizedError {
 }
 // Keys in Localizable.strings
 enum Phrase: String, Codable, CaseIterable {
+    case journalHint, journalCheck, journalChecking, journalClean, journalUnsafe, journalReady, journalRepair
+    case journalWarning, journalBackup, journalWorking, journalDone, journalFailed, journalRestore, journalOpen
     case slotUnavailable, unconfirmedFS, allDrives, unknownFS, encryptedDrive, protectedMedia, osUnmounted, formatDrive, formatWarning, confirmFormat, formatFailed, formatDone, formatting, volumeName, fileSystem, formatHint, confirmHint, activeDrive, readySystem
     case setupFolderName, setupCreateFolder, setupCreate, setupBootstrap, setupUpdate, setupUpdateNote, setupNext, setupExtension, setupTitle, setupSocket, setupService, setupApprove, setupManual, setupReady, setupNeedsInstall, setupRegister, setupTrouble, setupAccess, setupOffline, setupSkip, setupDisable, setupRemoval, setupDisabled, setupCheck
     case linuxHint, linuxDetail, linuxUnsupported, detached, unmounted

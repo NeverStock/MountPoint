@@ -1,4 +1,4 @@
-# Build MountPoint 1.4.0
+# Build MountPoint 1.5.0
 
 Use an Apple silicon Mac with macOS 26 or later, Apple Command Line Tools or Xcode with the macOS 26 SDK or newer, Python 3.9+ with pip, and a clean source directory without spaces. Run as an ordinary signed-in user. Allow several gigabytes of scratch space. The package checks use the console account. The UI tests need a graphical login session.
 
@@ -12,8 +12,8 @@ This downloads [FUSE-T 1.2.9](https://github.com/macos-fuse-t/fuse-t/releases/ta
 
 ```text
 out/artifacts/
-  MountPoint-1.4.0-arm64-LOCAL.pkg
-  Remove-MountPoint-1.4.0-arm64-LOCAL.pkg
+  MountPoint-1.5.0-arm64-LOCAL.pkg
+  Remove-MountPoint-1.5.0-arm64-LOCAL.pkg
   SHA256SUMS
 ```
 
@@ -37,12 +37,27 @@ The NTFS harness tests the mount, data copy, normal unmount, directory retiremen
 
 Run `python3 src/tests/format.py "$PWD/out/MountPoint.app"` on a test Mac after building. The test target formats only temporary virtual disk images, checks for stale partition layouts and verifies the filesystems after reconnecting the images. The normal application rejects disk images for formatting. [Read the formatting limits](docs/1.4.0.md#format-a-drive) before using a physical drive.
 
+## Test NTFS journal recovery
+
+On a Mac with virtualization support, run the following after building. The optional final argument adds hibernation tests. The test runs in a private temporary directory with fresh regular files. It never attaches a physical disk or requests administrator privileges.
+
+```sh
+python3 -B src/tests/journal.py "$PWD/out" /path/to/mkntfs /path/to/ntfscp
+```
+
+The generated NTFS 3.1 fixture has a pending checkpoint and no unfinished user-file operations. It exercises journal recognition, simulation, a write to a clone and a clean post-check. It cannot establish whether every interrupted Windows transaction can be recovered.
+
+In the app, select an external read-only NTFS partition and choose **Check NTFS journal**. This feature requires a GPT Microsoft Basic Data partition with 512-byte sectors and a supported 1.1 journal. The preview presents the partition read-only to an offline Linux guest and tests [NTFS3 journal replay](https://docs.kernel.org/filesystems/ntfs3.html) in a disposable RAM snapshot. An unsuccessful check leaves the original untouched.
+
+**Recover NTFS journal** requires a successful preview for the same insertion, a current backup and explicit approval. Close open files first. Keep the drive connected through the final read-only remount. If recovery cannot be verified, avoid further writes and check the disk in Windows. This feature only handles journal replay. It does not perform a full consistency check or recover deleted files.
+
 ## Project layout
 
 | Path | Purpose |
 | --- | --- |
 | `src/Bridge.swift`, `src/Panel.swift`, `src/Setup.swift` | Menu bar agent, disposable window, first-run assistant |
 | `src/Inventory.swift`, `src/Format/` | Drive list, erase checks, NTFS formatter and offline ext4 guest |
+| `src/Journal.swift`, `src/Repair/` | Explicit NTFS journal check, RAM preview and recovery helper |
 | `src/Volume.swift`, `src/FinderVolume.cpp` | Mount lifecycle and local FSKit transport |
 | `src/SDPolicy.c`, `src/Account.h`, `src/ExternalMedia.h` | Account, client identity, device eligibility and format checks |
 | `src/Linux/` | On-demand virtualization host, guest and package lockfile |

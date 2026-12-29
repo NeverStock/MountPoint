@@ -98,7 +98,7 @@ done:
     return ok;
 }
 
-#if !defined(MP_TEST_POLICY)
+#if !defined(MP_TEST_POLICY) && !defined(MP_JOURNAL)
 #include "Enrolled.h"
 #ifndef MP_TEST_XPC
 #include "Account.h"

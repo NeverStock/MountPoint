@@ -19,7 +19,7 @@ cp Info.plist "$ui/Contents/"
 cp -R Localization/*.lproj "$cs/Resources/"
 cp -R Localization/*.lproj "$cs/Resources/Bridge.icns" "$ui/Contents/Resources/"
 chmod -R a+rX,go-w "$app"
-opts=(-swift-version 5 -target arm64-apple-macosx26.0 -O Language.swift Partition.swift Inventory.swift Volume.swift MountRules.swift Bridge.swift Setup.swift Updates.swift Panel.swift WindowChrome.swift)
+opts=(-swift-version 5 -target arm64-apple-macosx26.0 -O Language.swift Partition.swift Inventory.swift Journal.swift Volume.swift MountRules.swift Bridge.swift Setup.swift Updates.swift Panel.swift WindowChrome.swift)
 swiftc "${opts[@]}" -D BRIDGE_PANEL -o "$ui/Contents/MacOS/MountPointWindow"
 codesign --force --sign - --options runtime --timestamp=none "$ui"
 swiftc "${opts[@]}" -o "$cs/MacOS/MountPoint"

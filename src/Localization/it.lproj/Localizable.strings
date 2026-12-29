@@ -186,3 +186,17 @@
 "confirmHint" = "Per confermare, digita";
 "activeDrive" = "Termina la sessione attiva e scegli la modalità manuale prima di ricollegare il disco.";
 "readySystem" = "macOS gestisce i volumi nativi. Le regole di MountPoint valgono solo per i formati supportati.";
+"journalHint" = "Impossibile abilitare la scrittura. Puoi controllare il registro NTFS senza modificare il disco.";
+"journalCheck" = "Verifica il journal NTFS";
+"journalChecking" = "Test di ripristino del journal in memoria. Il disco è in sola lettura.";
+"journalClean" = "Il journal NTFS è integro. Non servono modifiche.";
+"journalUnsafe" = "Non è possibile ripristinare in sicurezza il journal di questo volume. Esegui un backup dei file e verifica il disco in Windows.";
+"journalReady" = "Test in memoria superato. Il disco non è stato modificato.";
+"journalRepair" = "Ripristina il journal NTFS";
+"journalWarning" = "Chiudi tutti i file. MountPoint smonterà questo volume e modificherà i metadati NTFS. Potresti perdere dati. Lascia il disco collegato fino al termine del ripristino.";
+"journalBackup" = "Ho un backup aggiornato dei miei file importanti";
+"journalWorking" = "Ripristino del journal NTFS in corso. Lascia il disco collegato.";
+"journalDone" = "Il journal è integro. Ora puoi provare ad abilitare la scrittura.";
+"journalFailed" = "Impossibile verificare il ripristino. Il volume potrebbe essere stato modificato. Lascialo in sola lettura e verificalo in Windows.";
+"journalRestore" = "Impossibile rimontare il volume in sola lettura. Ricollega il disco e verificalo prima di scriverci.";
+"journalOpen" = "Impossibile accedere al volume. Chiudi i file aperti e riprova.";

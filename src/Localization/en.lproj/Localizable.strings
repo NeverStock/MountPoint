@@ -186,3 +186,17 @@
 "confirmHint" = "To erase this drive, type";
 "activeDrive" = "End the active session first. To prevent automatic mounting, select manual mode before reconnecting.";
 "readySystem" = "macOS handles native volumes. MountPoint rules apply only to supported formats.";
+"journalHint" = "Couldn’t enable writing. Check the NTFS journal without changing anything on the drive.";
+"journalCheck" = "Check NTFS journal";
+"journalChecking" = "Testing journal recovery in memory. The drive is read-only.";
+"journalClean" = "The NTFS journal is clean. No changes needed.";
+"journalUnsafe" = "Safe recovery isn’t available for this volume. Back up your files and check the drive in Windows.";
+"journalReady" = "The in-memory test passed. No changes have been made to the drive.";
+"journalRepair" = "Recover NTFS journal";
+"journalWarning" = "Close all files. Recovery will unmount this volume and write changes to its NTFS metadata. Data loss is possible. Keep the drive connected until recovery finishes.";
+"journalBackup" = "I have a current backup of my important files";
+"journalWorking" = "Recovering the NTFS journal. Keep the drive connected.";
+"journalDone" = "The journal is clean. You can now try enabling write access.";
+"journalFailed" = "Couldn’t verify recovery. The volume may have changed. Keep it read-only and check it in Windows.";
+"journalRestore" = "Couldn’t remount the volume for reading. Reconnect the drive and check it before writing.";
+"journalOpen" = "Couldn’t get access to the volume. Close any open files, then try again.";

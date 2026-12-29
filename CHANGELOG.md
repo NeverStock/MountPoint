@@ -1,5 +1,12 @@
 # Changes
 
+## 1.5.0
+
+- [Check an NTFS journal](docs/1.5.0.md#check-and-recover-an-ntfs-journal) and preview recovery in a temporary RAM snapshot on Apple silicon.
+- Require an explicit backup confirmation and recheck the selected partition and journal before recovery. Automatic mounting never starts a repair.
+- Check the result and reopen the volume read-only before the user enables writing.
+- Add recovery controls and explanations in all 16 languages.
+
 ## 1.4.0
 
 - Show external physical drives, native volumes and unmounted media with availability details.

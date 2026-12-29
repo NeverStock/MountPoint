@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../out/artifacts"
 : "${NOTARY_PROFILE:?Set a Keychain profile configured with notarytool}"
-files=(MountPoint-1.4.0-arm64.pkg Remove-MountPoint-1.4.0-arm64.pkg)
+files=(MountPoint-1.5.0-arm64.pkg Remove-MountPoint-1.5.0-arm64.pkg)
 shasum -a 256 -c SHA256SUMS
 for file in "${files[@]}";do
     pkgutil --check-signature "$file" | grep -F 'Developer ID Installer:' >/dev/null
