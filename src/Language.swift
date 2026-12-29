@@ -148,6 +148,7 @@ enum Phrase: String, Codable, CaseIterable {
     case linuxHint, linuxDetail, linuxUnsupported, detached, unmounted
     case checkUpdates, autoUpdates, updateChecking, updateCurrent, updateAvailable, updateFailed
     case releasePage, updateNow, updateSource, updateNote, updateProgress, updateBuildError, updateReady, updateEject
+    case directUpdate, updateDownload, updateVerify, updateTools, updateIntegrity, updateSpace, updateConnection
     case language, system, how, subtitle, drive, refresh
     case choose, check, enabled, connecting, waiting, manual
     case ejecting, safe, writable, readonly, ejectFinder, free

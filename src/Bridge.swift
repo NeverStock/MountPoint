@@ -6,7 +6,7 @@ import AppKit
 import Combine
 import ServiceManagement
 
-let appVersion = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "1.5.0"
+let appVersion = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "1.6.0"
 #if !BRIDGE_PANEL
 final class Session: ObservableObject {
     @Published var disks:[Disk] = []

@@ -40,11 +40,26 @@ import Foundation
         do {_=try fixture("v2.0.0",host:"example.org");fatalError("foreign URL")} catch {}
         let release=try fixture("v1.10.0")!
         precondition(release.sourceHash==hash && release.version=="1.10.0")
-        precondition(release.action(hasBrew:false,busy:false) == .releasePage)
-        precondition(release.action(hasBrew:true,busy:true) == .eject)
-        precondition(release.action(hasBrew:true,busy:false) == .build)
-        precondition(Release(version:"1.10.0",digest:nil).action(hasBrew:true,busy:false) == .releasePage)
+        precondition(release.action(busy:false) == .build)
+        precondition(Release(version:"1.10.0",digest:"sha256:broken").action(busy:false) == .releasePage)
+        precondition(release.action(busy:true) == .eject)
+        precondition(Release(version:"1.10.0",digest:nil).action(busy:false) == .releasePage)
         print("PASS stable versions, drafts, prereleases, invalid tags, URL and update routes")
+        let area=FileManager.default.temporaryDirectory.appendingPathComponent("mp-package-"+UUID().uuidString)
+        try FileManager.default.createDirectory(at:area,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
+        defer {try? FileManager.default.removeItem(at:area)}
+        let name="MountPoint-1.10.0-arm64-LOCAL.pkg"
+        let installer=area.appendingPathComponent(name),remove=area.appendingPathComponent("Remove-"+name)
+        try Data("test installer".utf8).write(to:installer)
+        try Data("test removal".utf8).write(to:remove)
+        let verified=try DirectPackage(directory:area,version:"1.10.0",installerHash:DirectPackage.sha256(installer),removerHash:DirectPackage.sha256(remove))
+        try verified.verify()
+        try Data("modified".utf8).write(to:installer)
+        do {try verified.verify();fatalError("modified installer accepted")} catch {}
+        try FileManager.default.removeItem(at:installer)
+        try FileManager.default.createSymbolicLink(at:installer,withDestinationURL:remove)
+        do {_=try DirectPackage.sha256(installer);fatalError("installer symlink accepted")} catch {}
+        print("PASS local package pair, tamper detection and symlink rejection")
         let domain="local.mountpoint.update-test."+UUID().uuidString
         let prefs=UpdatePreferences(defaults:UserDefaults(suiteName:domain)!)
         defer {prefs.defaults.removePersistentDomain(forName:domain)}

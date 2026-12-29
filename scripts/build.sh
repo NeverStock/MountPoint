@@ -12,22 +12,22 @@ build="$PWD/out"
 [[ ! -e "$build" && ! -L "$build" ]] || { echo 'Use a clean checkout without out/.' >&2; exit 1; }
 for tool in swiftc clang python3 make codesign pkgutil pkgbuild productbuild;do command -v "$tool" >/dev/null;done
 mkdir "$build"
-# Homebrew has already downloaded and verified the declared resources.
+# Both the in-app updater and Homebrew can provide pre-verified resources.
 # Copy them to the standard layout, verify digests again and never fetch
 # missing dependencies from within the build sandbox.
 case "${1:-}" in
-  --homebrew)
+  --offline|--homebrew)
     [[ $# = 2 && "$2" = /* && -d "$2" ]]
     export MP_OFFLINE=1 MODE=local
     export FUSE_T_PKG="$2/fuse-t.pkg"
     wheel=ziglang-0.13.0-py3-none-macosx_12_0_arm64.whl
     cache="$build/guest-build"
     mkdir -p "$cache/toolchain" "$cache/apks"
-    cp "$2/$wheel" "$cache/toolchain/"
-    cp "$2"/*.apk "$cache/apks/"
+    cp -c "$2/$wheel" "$cache/toolchain/"
+    cp -c "$2"/*.apk "$cache/apks/"
     ;;
   '') [[ $# = 0 ]];;
-  *) echo 'Usage: bash scripts/build.sh [--homebrew CACHED_RESOURCES]' >&2; exit 64;;
+  *) echo 'Usage: bash scripts/build.sh [--offline|--homebrew CACHED_RESOURCES]' >&2; exit 64;;
 esac
 pkg=${FUSE_T_PKG:-"$build/fuse-t.pkg"}
 if [[ -z ${FUSE_T_PKG:-} ]];then
@@ -41,11 +41,12 @@ export FT_ROOT="$build/upstream/fuse-t-core.pkg/Payload/Library/Application Supp
 export FT_APP="$build/upstream/fuse-t-fskit.pkg/Payload/Applications/fuse-t.app"
 bash src/build.sh "$build"
 bash src/tests/directory.sh
-swiftc -swift-version 5 -D UPDATE_TEST src/Updates.swift src/tests/UpdatesTest.swift -o "$build/check-updates"
+swiftc -swift-version 5 -D UPDATE_TEST src/Updates.swift src/DirectUpdate.swift src/tests/UpdatesTest.swift -o "$build/check-updates"
 "$build/check-updates"
+/usr/bin/python3 -I -B -S src/tests/source_update.py
 # The normal checkout also exercises AppKit and cross-process policy.
 # Homebrew builds run without a GUI and without privileged operations.
-if [[ ${1:-} != --homebrew ]]; then
+if [[ $# == 0 ]]; then
     bash src/tests/places.sh
     bash src/tests/policy.sh "$build/policy"
     bash src/tests/languages.sh "$build"

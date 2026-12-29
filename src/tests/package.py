@@ -136,7 +136,8 @@ with tempfile.TemporaryDirectory(prefix='MP-Package-',dir='/private/tmp') as tmp
     setup=(P(__file__).resolve().parents[1]/'Setup.swift').read_text()
     rule=re.search(r'static let hostRule = #"(.*?)"#',setup)[1]
     verify(ft,rule)
-    assert plistlib.loads((app/'Contents/Info.plist').read_bytes())['CFBundleShortVersionString']=='1.5.0'
+    assert plistlib.loads((app/'Contents/Info.plist').read_bytes())['CFBundleShortVersionString']=='1.6.0'
+    assert (app/'Contents/Resources/SourceUpdate.py').read_bytes()==(P(__file__).resolve().parents[1]/'SourceUpdate.py').read_bytes()
     for tool,guest in [('FormatVolume','Format'),('JournalVolume','Repair')]:
         binary=app/'Contents/Helpers'/tool
         verify(binary)

@@ -1,5 +1,11 @@
 # Changes
 
+## 1.6.0
+
+- [Update MountPoint directly](docs/1.6.0.md) without installing Homebrew. The Homebrew option remains available.
+- Check the source archive against its release checksum and tagged files, then reuse verified dependencies across builds.
+- Keep the installer and matching uninstaller together after a direct build. Installation still requires confirmation in macOS.
+
 ## 1.5.0
 
 - [Check an NTFS journal](docs/1.5.0.md#check-and-recover-an-ntfs-journal) and preview recovery in a temporary RAM snapshot on Apple silicon.

@@ -2,6 +2,10 @@
 
 MountPoint builds on Apple silicon with macOS 26 or later. The MountPoint repository hosts the source and release assets. The separate `homebrew-mountpoint` repository contains the formula, README and license. Homebrew downloads the versioned ZIP attached to the release and checks the SHA-256 in the formula before building locally.
 
+## Choose an update method
+
+MountPoint 1.6.0 and later offer [direct updates](1.6.0.md) alongside **Update with Homebrew**. Direct updates keep their own installer and matching removal package in `~/Library/Application Support/MountPoint/Updates`. The Homebrew launcher can only remove an app that matches its own build. If you switch methods, keep the uninstaller from the build you actually install.
+
 ## Prepare a new release
 
 1. Start from a clean checkout of the exact commit to tag. Confirm the new version in `src/Info.plist`. Run `python3 scripts/check-source.py` to check the Git index, documentation links and vendored sources. Keep build outputs and private configuration outside the index.

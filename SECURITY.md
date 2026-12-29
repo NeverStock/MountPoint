@@ -18,4 +18,8 @@ Report suspected security or data integrity issues privately to the repository m
 
 The app sends an unauthenticated request to GitHub's latest release endpoint. GitHub receives standard connection metadata, including your IP address. The request does not include volume names, disk identifiers, account details or files. Daily checks are optional. MountPoint stores the last check time and the last version offered in local preferences.
 
-Only an explicit update action starts Homebrew. This refreshes Homebrew and may add the public NeverStock/mountpoint tap. MountPoint checks the tap origin, formula version, archive URL and SHA-256 against the GitHub release before installation or upgrade. Those checks rely on GitHub and the tap maintainer. The resulting packages are built locally and have no Apple notarization. The drive access service does not download updates or install packages.
+Choosing **Update** downloads the release source ZIP from GitHub. MountPoint checks its SHA-256 against the release metadata and compares the files with the Git tree for the version tag before running the build. It also verifies dependencies, including cached copies. The build runs as the signed-in user. These checks depend on GitHub and the repository maintainer. They cannot establish that the source code itself is safe.
+
+Choosing **Update with Homebrew** refreshes Homebrew and may add the public NeverStock/mountpoint tap. MountPoint checks the tap origin, formula version, archive URL and SHA-256 against the GitHub release.
+
+Both methods produce local packages without Apple notarization. The drive service does not fetch or install updates. **Continue** unregisters the service and closes MountPoint before opening macOS Installer. If you cancel in Installer, reopen MountPoint and check the service in **Set up MountPoint**.

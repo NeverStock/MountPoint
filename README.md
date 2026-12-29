@@ -32,11 +32,11 @@
 - **[NTFS journal recovery](docs/1.5.0.md#check-and-recover-an-ntfs-journal).** If an interrupted session blocks writing, test recovery in memory while the original volume stays read-only. Back up your files before approving any changes.
 - **Linux and ZFS support.** Open ext2, ext3, ext4, Btrfs, XFS and ZFS volumes in an isolated Linux guest that starts on demand. Write support for these formats is experimental.
 - **Menu bar controls.** Close the window while a drive is in use, choose whether to start at login and switch between 16 interface languages.
-- **Updates.** Check GitHub daily or click the version in the window. [Update with Homebrew](docs/guide.md#check-for-updates) or open the release in your browser. You can turn off automatic checks in the menu bar.
+- **[In-app updates](#update-mountpoint).** MountPoint can check GitHub daily and build a new release on your Mac without Homebrew. You choose when to download and install it.
 
 ## Get started
 
-MountPoint requires an **Apple silicon Mac running macOS 26 or later**. Install [Homebrew](https://brew.sh/) and Apple Command Line Tools. Allow several gigabytes of free space for the local build.
+MountPoint runs on **Apple silicon Macs with macOS 26 or later**. Install Apple Command Line Tools with `xcode-select --install` in Terminal. Allow at least 4 GB of free space for the local build. For the first installation, use [Homebrew](https://brew.sh/) or [build from source](#build-from-source).
 
 Review the [Homebrew formula](https://github.com/NeverStock/homebrew-mountpoint/blob/main/Formula/mountpoint.rb), then run these commands in Terminal.
 
@@ -51,9 +51,21 @@ Homebrew verifies the [release archive](https://github.com/NeverStock/MountPoint
 
 **First launch.** Open MountPoint from Applications, enable **fuse-t** in File System Extensions and click **Check again**. Follow the setup assistant. Start with a trusted drive and back up your files before enabling writes.
 
-The [1.3.0 user guide](docs/guide.md) covers setup, permissions, automatic mounting, safe ejection, updates and removal in 16 languages. See [what’s new in 1.5.0](docs/1.5.0.md) for NTFS journal recovery and its limits. The [1.4.0 notes](docs/1.4.0.md) cover the drive list, SD card detection and formatting.
+The [1.3.0 user guide](docs/guide.md) covers setup, permissions, automatic mounting, safe ejection and removal in 16 languages. For newer features, see [direct updates](docs/1.6.0.md), [NTFS journal recovery](docs/1.5.0.md) and [drive status and formatting](docs/1.4.0.md).
 
 For offline reading or printing, save the [HTML guide](https://github.com/NeverStock/MountPoint/raw/refs/heads/main/docs/MountPoint-1.3.0-Guide.html) and open it in your browser. All 16 languages are included.
+
+## Update MountPoint
+
+**On a version before 1.6.0?** [Upgrade once](docs/1.6.0.md#install-160) using Homebrew or a source build to get the new **Update** button.
+
+From 1.6.0, click the version number to check GitHub at any time. To turn off automatic checks, clear **Check for updates daily** in the menu bar.
+
+1. Eject drives in MountPoint and choose **Update**. MountPoint verifies the source archive and dependencies, then builds both packages locally. **Update with Homebrew** remains available with a supported Homebrew installation.
+2. When the build is ready, choose **Continue**. MountPoint unregisters the drive service, quits and opens macOS Installer.
+3. Confirm installation and reopen MountPoint. Follow the setup assistant if macOS requests approval again.
+
+Direct updates keep the installer and its matching uninstaller in `~/Library/Application Support/MountPoint/Updates`. Save the pair for the version you install.
 
 ## Build from source
 

@@ -1,12 +1,12 @@
-# MountPoint 1.5.0 release checklist
+# MountPoint 1.6.0 release checklist
 
 The local packages have no Developer ID signature and must stay outside GitHub Releases. The source checkout contains no enrollment record, release credentials or PKG.
 
-For 1.5.0 the [Homebrew formula](HOMEBREW.md) downloads the source ZIP from GitHub Releases. Review its formula, verified resources, clean installation and removal before publication. The checklist for publishing Developer ID installers below is a separate release path.
+Direct updates and the [Homebrew formula](HOMEBREW.md) both use the versioned source ZIP attached to GitHub Releases. Keep the tag and archive identical. Review the formula, pinned dependencies, clean installation and removal before publication. The checklist for publishing Developer ID installers below is a separate release path.
 
 ## Prepare a source release
 
-Review [the release notes](1.5.0.md) and the [Homebrew instructions](HOMEBREW.md). The public projects are MountPoint for the source and homebrew-mountpoint for the formula. Keep a separate private directory for installers, build logs, test results and previous builds.
+Review [the release notes](1.6.0.md) and the [Homebrew instructions](HOMEBREW.md). The public projects are MountPoint for the source and homebrew-mountpoint for the formula. Keep a separate private directory for installers, build logs, test results and previous builds.
 
 For the first publication only, run the following offline command in a clean project checkout. Substitute the intended account or organization and choose a new directory outside the checkout.
 
@@ -17,6 +17,14 @@ python3 scripts/prepare-github.py ../review --owner YOUR_GITHUB_NAME
 This prepares two new local histories with a neutral project identity and no remotes. Omitting the owner produces a template for review. Inspect both repositories, their initial commits and the source archive before publishing. Future updates should use the existing repositories and preserve their history. Rerun the tap generator with the same owner for each new release.
 
 When ready to publish, use two empty GitHub repositories under the chosen account. Verify the build workflow on main and the commit targeted by the version tag. Publish the checked source archive and its checksum from the release directory as a pre-release. Verify both public files and test the candidate formula before publishing the tap. Keep binary installers and the Homebrew checkout out of release assets.
+
+## Check direct updates
+
+On a disposable Apple silicon Mac with Apple Command Line Tools, test from a build that supports direct updates and has a lower version number. Use the stable release for the end-to-end check. Daily checks ignore prereleases.
+
+- Check for updates with Homebrew absent. Eject mounted volumes and choose **Update**. Verify that the installer and matching removal package are saved together.
+- Confirm that cancelling before **Continue** leaves the active installation and service intact. Test the handoff to macOS Installer separately, including service setup after relaunch.
+- Use test fixtures to check rejection of a changed archive, mismatched tag contents and damaged dependencies. Keep published release files unchanged.
 
 ## Verification completed locally
 

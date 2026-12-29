@@ -34,8 +34,8 @@ struct StableRelease: Equatable {
         return Self(version:v,digest:digest)
     }
     enum Action:Equatable {case releasePage, eject, build}
-    func action(hasBrew:Bool,busy:Bool) -> Action {
-        guard hasBrew,sourceHash != nil else {return .releasePage}
+    func action(busy:Bool) -> Action {
+        guard sourceHash != nil else {return .releasePage}
         return busy ? .eject:.build
     }
     var sourceHash:String? {
@@ -167,6 +167,7 @@ final class UpdateMonitor {
     var presenting=false
     var deferredOffer:StableRelease?
     var progress:NSAlert?
+    var direct:DirectUpdate?
 }
 
 @MainActor extension Delegate {
@@ -250,36 +251,84 @@ final class UpdateMonitor {
         defer {updates.presenting=false}
         updates.preferences.offered(release.version)
         let title=tr(.updateAvailable,release.version)
-        let action=release.action(hasBrew:FileManager.default.isExecutableFile(atPath:BrewUpdate.tool),busy:model.busy)
-        let buttons:[Phrase]=action == .build ? [.updateNow,.releasePage,.setupSkip]:[.releasePage,.setupSkip]
+        let action=release.action(busy:model.busy)
+        var buttons=[Phrase]()
+        if action == .build {
+            buttons.append(.directUpdate)
+            if FileManager.default.isExecutableFile(atPath:BrewUpdate.tool) {buttons.append(.updateNow)}
+        }
+        buttons += [.releasePage,.setupSkip]
         let message:Phrase=action == .eject ? .updateEject : action == .build ? .updateNote:.updateSource
         let answer=updateDialog(tr(message),buttons,title:title)
         guard buttons.indices.contains(answer) else {return}
         switch buttons[answer] {
         case .releasePage: NSWorkspace.shared.open(release.page)
-        case .updateNow:
+        case .directUpdate,.updateNow:
             guard !model.busy,!settingUp,!model.remoteDialog else {
                 _=updateDialog(tr(.updateEject),[.done]);return
             }
-            buildUpdate(release)
+            buildUpdate(release,direct:buttons[answer] == .directUpdate)
         default: break
         }
     }
-    private func buildUpdate(_ release:StableRelease) {
+    @objc private func cancelBuild(_ sender:NSButton) {
+        sender.isEnabled=false
+        updates.direct?.cancel()
+    }
+    private func buildUpdate(_ release:StableRelease,direct:Bool) {
         model.installingUpdate=true
         settingUp=true
         let alert=NSAlert()
         alert.messageText="MountPoint "+release.version
-        alert.informativeText=tr(.updateProgress)
+        let job=direct ? DirectUpdate():nil
+        updates.direct=job
+        alert.informativeText=tr(direct ? .updateDownload:.updateProgress)
         let bar=NSProgressIndicator(frame:NSRect(x:0,y:0,width:280,height:16))
         bar.isIndeterminate=true
         bar.startAnimation(nil)
         alert.accessoryView=bar
-        alert.addButton(withTitle:tr(.done)).isEnabled=false
+        if direct {
+            let cancel=alert.addButton(withTitle:tr(.cancel))
+            cancel.target=self;cancel.action=#selector(cancelBuild(_:))
+            cancel.keyEquivalent="\u{1b}"
+        } else {alert.addButton(withTitle:tr(.done)).isEnabled=false}
         alert.window.makeKeyAndOrderFront(nil)
         updates.progress=alert
         Task {
-            let package=await Task.detached(priority:.utility) {try? BrewUpdate.prepare(release)}.value
+            var package:URL?
+            var verified:DirectPackage?
+            var problem:Phrase? = .updateBuildError
+            if let job {
+                do {
+                    let result=try await job.prepare(release,installed:appVersion) { message in
+                        guard !job.cancelled else {return}
+                        let fields=message.split(separator:" ")
+                        if fields.first=="download",fields.count==3,let n=Int(fields[1]),let total=Int(fields[2]),total>0 {
+                            bar.stopAnimation(nil);bar.isIndeterminate=false
+                            bar.maxValue=Double(total);bar.doubleValue=Double(n-1)
+                            alert.informativeText=tr(.updateDownload)+"  \(n)/\(total)"
+                        } else {
+                            bar.isIndeterminate=true;bar.startAnimation(nil)
+                            alert.informativeText=tr(message=="build" ? .updateProgress:message=="verify" ? .updateVerify:.updateDownload)
+                        }
+                        alert.layout()
+                    }
+                    verified=result
+                    package=result.installer
+                } catch let error as UpdateFailure {
+                    switch error {
+                    case .tools:problem = .updateTools
+                    case .space:problem = .updateSpace
+                    case .connection:problem = .updateConnection
+                    case .integrity:problem = .updateIntegrity
+                    case .cancelled:problem=nil
+                    case .build:break
+                    }
+                } catch {}
+            } else {
+                package=await Task.detached(priority:.utility) {try? BrewUpdate.prepare(release)}.value
+            }
+            updates.direct=nil
             bar.stopAnimation(nil)
             alert.window.orderOut(nil)
             updates.progress=nil
@@ -290,10 +339,19 @@ final class UpdateMonitor {
                 if !model.busy {model.schedule()}
             }
             guard let package,!model.busy,FileManager.default.fileExists(atPath:package.path) else {
-                if updateDialog(tr(.updateBuildError),[.releasePage,.done])==0 {NSWorkspace.shared.open(release.page)}
+                if let problem,updateDialog(tr(problem),[.releasePage,.done])==0 {NSWorkspace.shared.open(release.page)}
                 return
             }
             guard updateDialog(tr(.updateReady),[.setupNext,.cancel])==0,!model.busy else {return}
+            if let verified {
+                do {try await Task.detached(priority:.utility) {try verified.verify()}.value}
+                catch { _=updateDialog(tr(.updateIntegrity),[.done]);return }
+            }
+            var console=stat()
+            guard !model.busy,!model.remoteDialog,Bundle.main.bundleURL.path=="/Applications/MountPoint.app",
+                  stat("/dev/console",&console)==0,console.st_uid==getuid() else {
+                _=updateDialog(tr(.setupNeedsInstall),[.done]);return
+            }
             let registered=Setup.daemon.status == .enabled
             do {
                 try Setup.unregister()

@@ -14,12 +14,10 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BREW = ROOT / 'packaging/brew'
-ZIG_URL = ('https://files.pythonhosted.org/packages/e6/14/3587387c715175ed5bb103c94c0df554fabac5bc97de153e9eec2fa905aa/'
-           'ziglang-0.13.0-py3-none-macosx_12_0_arm64.whl')
-ZIG_SHA = '5408ad3a6cb342fb4e4e2351a3725adfcae82eaadebe85fdbbdad9c0ac8b1e24'
-FT_URL = 'https://github.com/macos-fuse-t/fuse-t/releases/download/1.2.9/fuse-t-macos-installer-1.2.9.pkg'
-FT_SHA = 'a1b893740ded8ea034f1acc522ded1144f4a567a1f416daef8c1441cf2662f7f'
-APK = 'https://dl-cdn.alpinelinux.org/alpine/v3.25/main/aarch64/'
+inputs = json.loads((ROOT/'packaging/source-inputs.json').read_text())
+ZIG_URL, ZIG_SHA = inputs['ZIG_URL'], inputs['ZIG_SHA']
+FT_URL, FT_SHA = inputs['FT_URL'], inputs['FT_SHA']
+APK = inputs['APK']
 
 def tracked(source):
     # Only public files in the Git index. Never recurse into a user's checkout.

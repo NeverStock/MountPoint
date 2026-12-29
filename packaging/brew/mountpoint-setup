@@ -5,7 +5,7 @@ set -euo pipefail
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 unset CDPATH
 base=$(cd "$(dirname "$0")" && pwd -P)
-version=1.5.0
+version=1.6.0
 pkg="MountPoint-$version-arm64-LOCAL.pkg"
 remove="Remove-$pkg"
 fail(){ printf '%s\n' "$*" >&2; exit 1; }

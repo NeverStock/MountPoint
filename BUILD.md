@@ -1,4 +1,4 @@
-# Build MountPoint 1.5.0
+# Build MountPoint 1.6.0
 
 Use an Apple silicon Mac with macOS 26 or later, Apple Command Line Tools or Xcode with the macOS 26 SDK or newer, Python 3.9+ with pip, and a clean source directory without spaces. Run as an ordinary signed-in user. Allow several gigabytes of scratch space. The package checks use the console account. The UI tests need a graphical login session.
 
@@ -12,12 +12,16 @@ This downloads [FUSE-T 1.2.9](https://github.com/macos-fuse-t/fuse-t/releases/ta
 
 ```text
 out/artifacts/
-  MountPoint-1.5.0-arm64-LOCAL.pkg
-  Remove-MountPoint-1.5.0-arm64-LOCAL.pkg
+  MountPoint-1.6.0-arm64-LOCAL.pkg
+  Remove-MountPoint-1.6.0-arm64-LOCAL.pkg
   SHA256SUMS
 ```
 
 The package test only asks macOS Installer to show the selected components. It extracts both products, checks signatures and permissions, and runs copies of the scripts with paths and system identities adapted to a private, unprivileged test directory. It never calls the macOS install operation. Developer ID signing is covered in [the release checklist](docs/RELEASE.md).
+
+## Direct updates
+
+After [installing 1.6.0](docs/1.6.0.md#install-160), you can build later releases from MountPoint using Apple Command Line Tools and at least 4 GB of free space. **Update** checks the downloaded archive against GitHub’s SHA-256 and the release tag, verifies dependencies and builds as the signed-in user. Cached dependencies can be reused. The app keeps both local packages in `~/Library/Application Support/MountPoint/Updates`. It asks before opening macOS Installer.
 
 ## Homebrew
 

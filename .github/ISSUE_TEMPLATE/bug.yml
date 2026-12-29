@@ -10,7 +10,7 @@ body:
     id: environment
     attributes:
       label: MountPoint and macOS versions
-      placeholder: "1.5.0, macOS 26, Apple silicon, Homebrew build"
+      placeholder: "1.6.0, macOS 26, Apple silicon, Homebrew build"
     validations:
       required: true
   - type: dropdown
