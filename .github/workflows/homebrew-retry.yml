@@ -11,7 +11,7 @@ on:
 
 permissions: {}
 concurrency:
-  group: homebrew-retry-52583239987
+  group: homebrew-retry-52631805444
   cancel-in-progress: false
 
 jobs:
@@ -49,8 +49,8 @@ jobs:
           run=$(gh api "$target")
           jq -e --arg head "$GITHUB_SHA" '.workflow_id == 462532701 and
             .event == "workflow_dispatch" and .head_branch == "main" and
-            ((.id == 52583239987 and .head_sha == "33d327264b825571641e39769ea5d118e4bebf53") or
-             (.id > 52583239987 and .head_sha == $head and .actor.login == "github-actions[bot]"))' <<<"$run" >/dev/null ||
+            ((.id == 52631805444 and .head_sha == "b773e5aeee88826b0f49b28bfecb6efd1f2ce792") or
+             (.id > 52631805444 and .head_sha == $head and .actor.login == "github-actions[bot]"))' <<<"$run" >/dev/null ||
             finish "Stopped. Unexpected workflow or source revision." 1
           attempt=$(jq -r .run_attempt <<<"$run")
           status=$(jq -r .status <<<"$run")
@@ -71,9 +71,9 @@ jobs:
           jq -e 'any(.[]; .message | contains("The job was not acquired by Runner of type hosted"))' <<<"$annotations" >/dev/null ||
             finish "Stopped. GitHub did not confirm a runner allocation failure." 1
 
-          tag=$(gh api "$repo/git/ref/tags/v1.5.0" --jq .object.sha)
+          tag=$(gh api "$repo/git/ref/tags/v1.6.0" --jq .object.sha)
           tap=$(git ls-remote --exit-code --refs https://github.com/NeverStock/homebrew-mountpoint.git refs/heads/main | cut -f1)
-          [[ $tag == 33d327264b825571641e39769ea5d118e4bebf53 && $tap == 089d0233efc14131f17e50bfa3d962e738f9355c ]] ||
+          [[ $tag == b773e5aeee88826b0f49b28bfecb6efd1f2ce792 && $tap == 3cc4c8345b0cce14015c652568c1ccef05fc08e4 ]] ||
             finish "Stopped. The tag or the Homebrew formula changed." 1
           active=$(gh api --paginate "$repo/actions/workflows/462532701/runs?per_page=100" \
             --jq '.workflow_runs[] | select(.status != "completed") | .id')
@@ -84,7 +84,7 @@ jobs:
           # Pin the reviewed release commit. Only the retry controller differs from it.
           head=$(gh api "$repo/commits/main")
           jq -e --arg head "$GITHUB_SHA" '.sha == $head and
-            [.parents[].sha] == ["33d327264b825571641e39769ea5d118e4bebf53"] and
+            [.parents[].sha] == ["b773e5aeee88826b0f49b28bfecb6efd1f2ce792"] and
             [.files[].filename] == [".github/workflows/homebrew-retry.yml"]' <<<"$head" >/dev/null ||
             finish "Stopped. Main changed since monitoring started." 1
           latest=$(gh api "$workflow/runs?branch=main&per_page=1" --jq '.workflow_runs[0].id')
